@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Family, FamilyMember, FamilySettings, Shift, Unavailability } from "../../lib/database.types";
+import type {
+  AppNotification,
+  Family,
+  FamilyMember,
+  FamilySettings,
+  Shift,
+  Unavailability,
+} from "../../lib/database.types";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 
@@ -65,11 +72,14 @@ export function useUpdateFamilySettings() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (memberIds: string[]) => {
+    mutationFn: async (patch: {
+      coverage_fallback_member_ids?: string[];
+      default_reminder_offset_minutes?: number[];
+    }) => {
       if (!profile?.family_id) throw new Error("No family");
       const { error } = await supabase.from("family_settings").upsert({
         family_id: profile.family_id,
-        coverage_fallback_member_ids: memberIds,
+        ...patch,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -170,9 +180,14 @@ export function useNotifications() {
   });
 }
 
+function notificationsQueryKey(userId: string | undefined) {
+  return ["notifications", userId] as const;
+}
+
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const queryKey = notificationsQueryKey(user?.id);
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -182,10 +197,56 @@ export function useMarkNotificationRead() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["notifications", user?.id],
-      });
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<AppNotification[]>(queryKey);
+      queryClient.setQueryData<AppNotification[]>(queryKey, (current) =>
+        current?.map((notification) =>
+          notification.id === id ? { ...notification, read: true } : notification,
+        ) ?? [],
+      );
+      return { previous };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
+
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const queryKey = notificationsQueryKey(user?.id);
+
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("user_id", user!.id)
+        .eq("read", false);
+      if (error) throw error;
+    },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<AppNotification[]>(queryKey);
+      queryClient.setQueryData<AppNotification[]>(queryKey, (current) =>
+        current?.map((notification) => ({ ...notification, read: true })) ?? [],
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 }

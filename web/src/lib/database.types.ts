@@ -247,16 +247,19 @@ export interface Database {
         Row: {
           family_id: string;
           coverage_fallback_member_ids: string[];
+          default_reminder_offset_minutes: number[];
           updated_at: string;
         };
         Insert: {
           family_id: string;
           coverage_fallback_member_ids?: string[];
+          default_reminder_offset_minutes?: number[];
           updated_at?: string;
         };
         Update: {
           family_id?: string;
           coverage_fallback_member_ids?: string[];
+          default_reminder_offset_minutes?: number[];
           updated_at?: string;
         };
         Relationships: [];

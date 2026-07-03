@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DEFAULT_REMINDER_OFFSETS_MINUTES } from "../../lib/constants";
 import { computeEndTime } from "../../lib/dates";
-import type { Profile, Shift } from "../../lib/database.types";
+import type { FamilySettings, Profile, Shift } from "../../lib/database.types";
+import { reminderOffsetsOrDefault } from "../../lib/reminders";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 
@@ -28,7 +28,11 @@ export function useSaveShift() {
       input: ShiftInput;
     }): Promise<Shift> => {
       if (!profile?.family_id) throw new Error("No family");
-      const payload = {
+      const settings = queryClient.getQueryData<FamilySettings | null>([
+        "family-settings",
+        profile.family_id,
+      ]);
+      const basePayload = {
         family_id: profile.family_id,
         assigned_member_id: input.assigned_member_id,
         shift_date: input.shift_date,
@@ -43,13 +47,12 @@ export function useSaveShift() {
         ),
         notes: input.notes ?? null,
         status: input.status ?? "scheduled",
-        reminder_offset_minutes: DEFAULT_REMINDER_OFFSETS_MINUTES,
       };
 
       if (id) {
         const { data, error } = await supabase
           .from("shifts")
-          .update(payload)
+          .update(basePayload)
           .eq("id", id)
           .select("*")
           .single();
@@ -59,7 +62,12 @@ export function useSaveShift() {
 
       const { data, error } = await supabase
         .from("shifts")
-        .insert(payload)
+        .insert({
+          ...basePayload,
+          reminder_offset_minutes: reminderOffsetsOrDefault(
+            settings?.default_reminder_offset_minutes,
+          ),
+        })
         .select("*")
         .single();
       if (error) throw error;
