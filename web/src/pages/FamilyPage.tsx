@@ -1,6 +1,8 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Users } from "lucide-react";
+import { AnimatedListItem } from "../components/ui/common/AnimatedListItem";
 import { Button } from "../components/ui/common/Button";
 import { Card } from "../components/ui/common/Card";
 import { FormStack } from "../components/ui/common/FormStack";
@@ -39,29 +41,34 @@ export function FamilyPage() {
         {members.length} companion{members.length === 1 ? "" : "s"}
       </p>
 
-      {members.length === 0 ? (
-        <EmptyState icon={Users} title="No members yet">
-          Add your first companion below.
-        </EmptyState>
-      ) : (
-        <Stack staggerFromEdge="end" className="family-grid">
-          {members.map((member) => (
-            <Card
-              key={member.id}
-              className="shift-chip"
-              style={{ ["--chip-color" as string]: member.color_hex }}
-            >
-              <div className="shift-card">
-                <MemberAvatar name={member.name} colorHex={member.color_hex} size="lg" />
-                <div className="shift-card__body">
-                  <div className="shift-card__name">{member.name}</div>
-                  <div className="shift-card__time">{member.role}</div>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </Stack>
-      )}
+      <Stack staggerFromEdge="end" className={members.length > 0 ? "family-grid" : undefined}>
+        <AnimatePresence initial={false}>
+          {members.length === 0 ? (
+            <AnimatedListItem key="family-empty">
+              <EmptyState icon={Users} title="No members yet">
+                Add your first companion below.
+              </EmptyState>
+            </AnimatedListItem>
+          ) : (
+            members.map((member) => (
+              <AnimatedListItem key={member.id}>
+                <Card
+                  className="shift-chip"
+                  style={{ ["--chip-color" as string]: member.color_hex }}
+                >
+                  <div className="shift-card">
+                    <MemberAvatar name={member.name} colorHex={member.color_hex} size="lg" />
+                    <div className="shift-card__body">
+                      <div className="shift-card__name">{member.name}</div>
+                      <div className="shift-card__time">{member.role}</div>
+                    </div>
+                  </div>
+                </Card>
+              </AnimatedListItem>
+            ))
+          )}
+        </AnimatePresence>
+      </Stack>
 
       <Card variant="accent">
         <FormStack gap="lg" onSubmit={onSubmit}>
