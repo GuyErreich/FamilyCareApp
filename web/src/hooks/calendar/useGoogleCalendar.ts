@@ -7,6 +7,7 @@ import {
   clearPersistedCalendarTokens,
   getPersistedCalendarAccessToken,
   persistCalendarAccessToken,
+  RECONNECT_CALENDAR_MESSAGE,
   setCalendarConnectIntent,
 } from "../../lib/googleCalendarTokens";
 import { supabase } from "../../lib/supabase";
@@ -23,22 +24,60 @@ function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
+async function refreshAccessTokenViaEdgeFunction(): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{ access_token?: string; error?: string }>(
+    "refresh-google-calendar-token",
+  );
+  if (error) {
+    throw new Error(
+      "Could not refresh Google Calendar access. Reconnect in Settings, or deploy the refresh-google-calendar-token edge function.",
+      { cause: error },
+    );
+  }
+  if (!data?.access_token) {
+    throw new Error(data?.error ?? RECONNECT_CALENDAR_MESSAGE);
+  }
+  return data.access_token;
+}
+
 async function getProviderToken(userId: string | undefined): Promise<string> {
+  if (!userId) throw new Error(RECONNECT_CALENDAR_MESSAGE);
+
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
 
   const sessionToken = data.session?.provider_token;
   if (sessionToken) {
-    if (userId) persistCalendarAccessToken(userId, sessionToken);
+    persistCalendarAccessToken(userId, sessionToken);
     return sessionToken;
   }
 
-  if (userId) {
-    const stored = getPersistedCalendarAccessToken(userId);
-    if (stored) return stored;
-  }
+  const refreshed = await refreshAccessTokenViaEdgeFunction();
+  persistCalendarAccessToken(userId, refreshed);
+  return refreshed;
+}
 
-  throw new Error("Reconnect Google Calendar from Settings to grant access.");
+async function calendarFetchAuthed(
+  userId: string,
+  url: string,
+  init: RequestInit,
+  retried = false,
+): Promise<Response> {
+  const token = await getProviderToken(userId);
+  const response = await calendarFetch(url, {
+    ...init,
+    headers: {
+      ...init.headers,
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (response.status !== 401 || retried) return response;
+
+  clearPersistedCalendarTokens(userId);
+  const refreshed = await refreshAccessTokenViaEdgeFunction();
+  persistCalendarAccessToken(userId, refreshed);
+  return calendarFetchAuthed(userId, url, init, true);
 }
 
 async function calendarFetch(url: string, init: RequestInit): Promise<Response> {
@@ -83,12 +122,25 @@ function buildEventBody(
     descriptionLines.push("", shift.notes.trim());
   }
 
+  const reminderOffsets = shift.reminder_offset_minutes ?? [];
+  const reminders =
+    reminderOffsets.length > 0
+      ? {
+          useDefault: false,
+          overrides: reminderOffsets.map((minutes) => ({
+            method: "popup" as const,
+            minutes,
+          })),
+        }
+      : { useDefault: true };
+
   return {
     summary: summaryParts.join(" · "),
     description: descriptionLines.join("\n"),
     start: { dateTime: formatLocalDateTime(start), timeZone },
     end: { dateTime: formatLocalDateTime(end), timeZone },
     colorId: EVENT_COLOR_ID,
+    reminders,
   };
 }
 
@@ -157,13 +209,12 @@ export function useGoogleCalendar() {
       familyName?: string,
       grandpaName?: string,
     ): Promise<string> => {
-      const token = await getProviderToken(profile?.id);
+      if (!profile?.id) throw new Error(RECONNECT_CALENDAR_MESSAGE);
       const body = buildEventBody(shift, member, familyName, grandpaName);
 
       if (shift.calendar_event_id) {
-        const deleteResponse = await calendarFetch(`${CALENDAR_API}/${shift.calendar_event_id}`, {
+        const deleteResponse = await calendarFetchAuthed(profile.id, `${CALENDAR_API}/${shift.calendar_event_id}`, {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
         });
         if (
           !deleteResponse.ok &&
@@ -174,10 +225,9 @@ export function useGoogleCalendar() {
         }
       }
 
-      const response = await calendarFetch(CALENDAR_API, {
+      const response = await calendarFetchAuthed(profile.id, CALENDAR_API, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
@@ -197,10 +247,9 @@ export function useGoogleCalendar() {
   );
 
   const deleteEvent = useCallback(async (eventId: string) => {
-    const token = await getProviderToken(profile?.id);
-    const response = await calendarFetch(`${CALENDAR_API}/${eventId}`, {
+    if (!profile?.id) throw new Error(RECONNECT_CALENDAR_MESSAGE);
+    const response = await calendarFetchAuthed(profile.id, `${CALENDAR_API}/${eventId}`, {
       method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok && response.status !== 404 && response.status !== 410) {
       throw new Error(await response.text());
@@ -209,7 +258,8 @@ export function useGoogleCalendar() {
 
   const hasStoredToken =
     Boolean(session?.provider_token) ||
-    Boolean(profile?.id && getPersistedCalendarAccessToken(profile.id));
+    Boolean(profile?.id && getPersistedCalendarAccessToken(profile.id)) ||
+    Boolean(profile?.google_refresh_token);
 
   return {
     connected: profile?.google_calendar_connected ?? false,

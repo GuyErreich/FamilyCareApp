@@ -1,16 +1,18 @@
 import { startOfDay } from "./dates";
 
 const VIEW_KEY = "familycare-calendar-view";
-const MONTH_KEY = "familycare-calendar-month";
-const SELECTED_KEY = "familycare-calendar-selected";
 
 export type CalendarView = "month" | "day";
 
-function readDate(key: string, fallback: Date): Date {
-  const stored = sessionStorage.getItem(key);
-  if (!stored) return fallback;
-  const parsed = new Date(stored);
-  return Number.isNaN(parsed.getTime()) ? fallback : startOfDay(parsed);
+/** First day of the current month — month grid anchor. */
+export function currentCalendarMonth(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+/** Start of today — selected day in month grid and day planner. */
+export function currentCalendarSelectedDate(): Date {
+  return startOfDay(new Date());
 }
 
 export function readCalendarView(): CalendarView {
@@ -22,18 +24,7 @@ export function writeCalendarView(view: CalendarView): void {
   sessionStorage.setItem(VIEW_KEY, view);
 }
 
-export function readCalendarMonth(): Date {
-  return readDate(MONTH_KEY, startOfDay(new Date()));
-}
-
-export function writeCalendarMonth(month: Date): void {
-  sessionStorage.setItem(MONTH_KEY, month.toISOString());
-}
-
-export function readCalendarSelectedDate(): Date {
-  return readDate(SELECTED_KEY, startOfDay(new Date()));
-}
-
-export function writeCalendarSelectedDate(date: Date): void {
-  sessionStorage.setItem(SELECTED_KEY, date.toISOString());
+/** Tab bar Calendar tap always opens the month grid. */
+export function resetCalendarSessionView(): void {
+  writeCalendarView("month");
 }

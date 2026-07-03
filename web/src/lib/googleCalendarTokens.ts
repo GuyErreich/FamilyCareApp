@@ -30,3 +30,6 @@ export function clearPersistedCalendarTokens(userId: string): void {
   localStorage.removeItem(accessTokenKey(userId));
   clearCalendarConnectIntent();
 }
+
+export const RECONNECT_CALENDAR_MESSAGE =
+  "Reconnect Google Calendar from Settings to grant access.";
