@@ -13,12 +13,16 @@ function isIos(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
-function isStandalone(): boolean {
+export function isPwaInstalled(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     ("standalone" in navigator &&
       (navigator as Navigator & { standalone?: boolean }).standalone === true)
   );
+}
+
+export function isPwaIos(): boolean {
+  return isIos();
 }
 
 export function useInstallPrompt() {
@@ -50,9 +54,9 @@ export function useInstallPrompt() {
     dismiss();
   };
 
-  const visible = !dismissed && !isStandalone();
+  const visible = !dismissed && !isPwaInstalled();
 
-  return { visible, deferredPrompt, dismiss, install };
+  return { visible, installed: isPwaInstalled(), ios: isIos(), deferredPrompt, dismiss, install };
 }
 
 export type InstallPromptState = ReturnType<typeof useInstallPrompt>;
@@ -77,7 +81,7 @@ export function InstallPromptCard({
         <strong>Install the app</strong>
         <IconButton icon={X} label="Dismiss install prompt" variant="ghost" onClick={onDismiss} />
       </div>
-      {isIos() || !deferredPrompt ? (
+      {isPwaIos() || !deferredPrompt ? (
         <p className="muted">
           On iPhone: open in Safari, tap Share, then Add to Home Screen. Push notifications work
           from the home screen icon (iOS 16.4+).
