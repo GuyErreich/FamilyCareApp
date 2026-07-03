@@ -13,6 +13,7 @@ export interface WheelPickerOption<T extends string | number> {
 
 export interface WheelPickerHandle {
   flush: () => string | number;
+  align: () => void;
 }
 
 interface WheelPickerProps<T extends string | number> {
@@ -90,7 +91,11 @@ function WheelPickerInner<T extends string | number>(
     return option.value;
   }, [onChange, options, scrollToValue, value]);
 
-  useImperativeHandle(ref, () => ({ flush: () => flush() }), [flush]);
+  useImperativeHandle(ref, () => ({ flush: () => flush(), align: () => scrollToValue(value) }), [
+    flush,
+    scrollToValue,
+    value,
+  ]);
 
   useLayoutEffect(() => {
     scrollToValue(value);

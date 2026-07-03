@@ -1,13 +1,14 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
-import { useCallback, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { useCoarsePointer } from "../../../hooks/ui/useCoarsePointer";
 import { useFabPointerGesture } from "../../../hooks/ui/useFabPointerGesture";
 import { useSheetNavigation } from "../../../hooks/ui/useSheetNavigation";
-import { ROUTES } from "../../../lib/constants";
+import { buildShiftNewRoute } from "../../../lib/dates";
 import {
   ENTER_TRANSITION,
   EXIT_TRANSITION,
+  FAB_STAGGER_ENTER_DELAY_S,
   REDUCED_ENTER_TRANSITION,
   REDUCED_EXIT_TRANSITION,
 } from "../../../lib/motion";
@@ -21,11 +22,19 @@ export function AddShiftFab({ visible }: AddShiftFabProps) {
   const reduceMotion = useReducedMotion();
   const coarsePointer = useCoarsePointer();
   const { openSheet } = useSheetNavigation();
+  const prevVisible = useRef(visible);
+
+  const staggerEnter = visible && !prevVisible.current && !reduceMotion;
+  const enterDelay = staggerEnter ? FAB_STAGGER_ENTER_DELAY_S : 0;
+
+  useEffect(() => {
+    prevVisible.current = visible;
+  }, [visible]);
 
   const activate = useCallback(() => {
     playClickSound();
     navigator.vibrate?.(10);
-    openSheet(ROUTES.shiftNew);
+    openSheet(buildShiftNewRoute());
   }, [openSheet]);
 
   const { holdActive, dragOffset, handlers } = useFabPointerGesture({
@@ -62,13 +71,17 @@ export function AddShiftFab({ visible }: AddShiftFabProps) {
           key="add-shift-fab"
           className="fab-wrap"
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
+          animate={{
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            transition: { ...enter, delay: enterDelay },
+          }}
           exit={
             reduceMotion
               ? { opacity: 0, transition: exit }
               : { opacity: 0, scale: 0.6, y: 12, transition: exit }
           }
-          transition={enter}
         >
           <motion.div
             className="fab-drag"
@@ -88,7 +101,6 @@ export function AddShiftFab({ visible }: AddShiftFabProps) {
                 ? undefined
                 : {
                     scale: 1.03,
-                    y: -2,
                     transition: { type: "tween", duration: 0.12 },
                   }
             }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, SheetCloseButton } from "../../common/Button";
 import { BottomSheet } from "../../common/BottomSheet";
 import { useSheetDismiss } from "../../common/sheetDismissContext";
@@ -81,6 +81,15 @@ export function MonthYearPickerSheet({
     return () => window.cancelAnimationFrame(frame);
   }, [open, value, years]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      monthWheelRef.current?.align();
+      yearWheelRef.current?.align();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, segment, month, year]);
+
   const flushSegment = (active: PickerSegment) => {
     if (active === "month") {
       const next = monthWheelRef.current?.flush();
@@ -123,6 +132,7 @@ export function MonthYearPickerSheet({
         ]}
       />
 
+      <div className="month-year-picker__wheels">
       <div
         className={[
           "wheel-picker-panel",
@@ -157,6 +167,7 @@ export function MonthYearPickerSheet({
           options={yearOptions}
           ariaLabel="Year"
         />
+      </div>
       </div>
     </BottomSheet>
   );

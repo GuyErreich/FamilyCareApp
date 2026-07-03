@@ -1,9 +1,18 @@
-import { SCHEDULE } from "./constants";
+import { ROUTES, SCHEDULE } from "./constants";
 
 export const pad2 = (n: number): string => n.toString().padStart(2, "0");
 
 export const toDateKey = (date: Date): string =>
   `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+export function snapMinutes(minute: number, snap = SCHEDULE.snapMinutes): number {
+  return Math.floor(minute / snap) * snap;
+}
+
+/** Route for the new-shift sheet, prefilled to the given date/time (defaults to now). */
+export function buildShiftNewRoute(at: Date = new Date()): string {
+  return `${ROUTES.shiftNew}?date=${toDateKey(at)}&hour=${at.getHours()}&minute=${snapMinutes(at.getMinutes())}`;
+}
 
 export const parseDateKey = (key: string): Date => {
   const [y, m, d] = key.split("-").map(Number);

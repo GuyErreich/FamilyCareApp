@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import type { Shift, Unavailability, FamilyMember } from "../../../../lib/database.types";
 import { SCHEDULE } from "../../../../lib/constants";
 import {
@@ -180,6 +181,7 @@ interface DragState {
   originStartMinute: number;
   previewStartHour: number;
   previewStartMinute: number;
+  previewTopPx: number;
   hasConflict: boolean;
 }
 
@@ -215,6 +217,7 @@ export function DayPlanner({
   onDragEnd,
 }: DayPlannerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const scrolledToTodayRef = useRef<string | null>(null);
   const dateKey = toDateKey(date);
   const hours = useMemo(() => Array.from({ length: 24 }, (_, i) => i), []);
   const hpm = SCHEDULE.heightPerMinute;
@@ -261,10 +264,28 @@ export function DayPlanner({
 
   useLayoutEffect(() => {
     if (!isToday || nowTop === null) return;
+    if (scrolledToTodayRef.current === dateKey) return;
     const panel = scrollRef.current;
     if (!panel) return;
-    const offset = panel.clientHeight * 0.25;
-    panel.scrollTop = Math.max(0, nowTop - offset);
+
+    const scrollToNow = () => {
+      if (panel.clientHeight === 0) return false;
+      const offset = panel.clientHeight * 0.25;
+      panel.scrollTop = Math.max(0, nowTop - offset);
+      scrolledToTodayRef.current = dateKey;
+      return true;
+    };
+
+    if (scrollToNow()) return;
+
+    let frame = 0;
+    let attempts = 0;
+    const retry = () => {
+      if (scrollToNow() || attempts++ > 12) return;
+      frame = requestAnimationFrame(retry);
+    };
+    frame = requestAnimationFrame(retry);
+    return () => cancelAnimationFrame(frame);
   }, [dateKey, isToday, nowTop]);
 
   return (
@@ -310,35 +331,51 @@ export function DayPlanner({
           {nowTop !== null ? (
             <div className="planner__now" style={{ top: nowTop }} aria-hidden />
           ) : null}
-          {events.map((event) => {
-            const dragging = dragState?.key === event.key;
-            const startHour = dragging
-              ? dragState.previewStartHour
-              : event.startHour;
-            const startMinute = dragging
-              ? dragState.previewStartMinute
-              : event.startMinute;
-            return (
-              <PlannerEventBlock
-                key={event.key}
-                event={event}
-                top={eventTop(event.startHour, event.startMinute)}
-                height={eventHeight(event.durationMinutes)}
-                previewTop={dragging ? eventTop(startHour, startMinute) : undefined}
-                displayStartHour={startHour}
-                displayStartMinute={startMinute}
-                marked={markedKeys.has(event.key)}
-                isDragging={dragging}
-                hasConflict={dragging && dragState.hasConflict}
-                selectionMode={selectionMode}
-                onTap={onEventTap}
-                onLongPress={onEventLongPress}
-                onDragStart={onDragStart}
-                onDragMove={onDragMove}
-                onDragEnd={onDragEnd}
-              />
-            );
-          })}
+          <AnimatePresence initial={false}>
+            {events.map((event) => {
+              const dragging = dragState?.key === event.key;
+              const startHour = dragging
+                ? dragState.previewStartHour
+                : event.startHour;
+              const startMinute = dragging
+                ? dragState.previewStartMinute
+                : event.startMinute;
+              const blockTop = dragging
+                ? dragState.previewTopPx
+                : eventTop(event.startHour, event.startMinute);
+              const blockHeight = Math.max(eventHeight(event.durationMinutes), 28);
+
+              return (
+                <div
+                  key={event.key}
+                  className="planner-event-host"
+                  style={{
+                    position: "absolute",
+                    left: 6,
+                    right: 6,
+                    top: blockTop,
+                    height: blockHeight,
+                    zIndex: dragging ? 4 : 3,
+                  }}
+                >
+                  <PlannerEventBlock
+                    event={event}
+                    marked={markedKeys.has(event.key)}
+                    isDragging={dragging}
+                    hasConflict={dragging && dragState.hasConflict}
+                    selectionMode={selectionMode}
+                    displayStartHour={startHour}
+                    displayStartMinute={startMinute}
+                    onTap={onEventTap}
+                    onLongPress={onEventLongPress}
+                    onDragStart={onDragStart}
+                    onDragMove={onDragMove}
+                    onDragEnd={onDragEnd}
+                  />
+                </div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       </div>
     </div>

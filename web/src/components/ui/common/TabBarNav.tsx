@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, Home, Settings, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ROUTES } from "../../../lib/constants";
+import { resetCalendarSessionView } from "../../../lib/calendarSession";
 import { NAV_DIRECTION_CLEAR_MS } from "../../../lib/motion";
 import { beginSheetNav, isShiftFormPath } from "../../../lib/navTransition";
 import { playClickSound, playMenuCloseSound } from "../../../lib/sound/interactionSounds";
@@ -45,6 +46,7 @@ function clearNavDirection() {
 
 export function TabBarNav() {
   const location = useLocation();
+  const navigate = useNavigate();
   const navRef = useRef<HTMLElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
@@ -99,7 +101,17 @@ export function TabBarNav() {
               const calendarActive = shiftRoute && link.to === ROUTES.calendar;
               return isActive || calendarActive ? "active" : undefined;
             }}
-            onClick={() => {
+            onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+              if (link.to === ROUTES.calendar) {
+                resetCalendarSessionView();
+                if (location.pathname === ROUTES.calendar) {
+                  event.preventDefault();
+                  navigate(ROUTES.calendar, {
+                    replace: true,
+                    state: { monthView: Date.now() },
+                  });
+                }
+              }
               if (isShiftFormPath(location.pathname)) {
                 beginSheetNav("down");
                 playMenuCloseSound();

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { IconButton } from "../../common/IconButton";
 import { BottomSheet } from "../../common/BottomSheet";
@@ -18,7 +19,7 @@ import { PlannerSelectionBar } from "./PlannerSelectionBar";
 import { MonthYearPickerSheet } from "./MonthYearPickerSheet";
 import { addDays, startOfDay, toDateKey } from "../../../../lib/dates";
 import { PANEL_SLIDE_PX, slideFadeVariants } from "../../../../lib/motion";
-import { SCHEDULE } from "../../../../lib/constants";
+import { SCHEDULE, ROUTES } from "../../../../lib/constants";
 import { useShiftCalendarSync } from "../../../../hooks/calendar/useShiftCalendarSync";
 import {
   useCurrentMember,
@@ -34,11 +35,9 @@ import {
 } from "../../../../hooks/shifts/useUnavailabilityMutations";
 import { clampStartMinutes, resolveFreePlacement } from "../../../../lib/slotOverlap";
 import {
-  readCalendarMonth,
-  readCalendarSelectedDate,
+  currentCalendarMonth,
+  currentCalendarSelectedDate,
   readCalendarView,
-  writeCalendarMonth,
-  writeCalendarSelectedDate,
   writeCalendarView,
   type CalendarView,
 } from "../../../../lib/calendarSession";
@@ -81,10 +80,11 @@ function BatchDeleteActions({
 }
 
 export function CalendarPageContent() {
+  const location = useLocation();
   const { setHideFab } = useShellUi();
   const [view, setView] = useState<CalendarView>(() => readCalendarView());
-  const [month, setMonth] = useState(() => readCalendarMonth());
-  const [selectedDate, setSelectedDate] = useState(() => readCalendarSelectedDate());
+  const [month, setMonth] = useState(currentCalendarMonth);
+  const [selectedDate, setSelectedDate] = useState(currentCalendarSelectedDate);
   const [pendingSlot, setPendingSlot] = useState<PendingSlot | null>(null);
   const [markedKeys, setMarkedKeys] = useState<Set<string>>(new Set());
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
@@ -134,13 +134,33 @@ export function CalendarPageContent() {
     writeCalendarView(view);
   }, [view]);
 
-  useEffect(() => {
-    writeCalendarMonth(month);
-  }, [month]);
+  const returnToMonthView = useCallback(() => {
+    setMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
+    setView("month");
+    setPanelDirection(-1);
+    setMarkedKeys(new Set());
+    setEditTarget(null);
+    setDragState(null);
+    dragStateRef.current = null;
+    dragOriginRef.current = null;
+    setPendingSlot(null);
+  }, [selectedDate]);
 
   useEffect(() => {
-    writeCalendarSelectedDate(selectedDate);
-  }, [selectedDate]);
+    if (location.pathname !== ROUTES.calendar) return;
+    if (location.state?.monthView != null) {
+      returnToMonthView();
+    }
+  }, [location.pathname, location.state, returnToMonthView]);
+
+  useEffect(() => {
+    if (location.pathname !== ROUTES.calendar) return;
+    if (readCalendarView() === "month") {
+      returnToMonthView();
+    }
+    // Only when entering the calendar route from another tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const shiftById = useMemo(() => new Map(shifts.map((s) => [s.id, s])), [shifts]);
   const unavailById = useMemo(
@@ -193,10 +213,7 @@ export function CalendarPageContent() {
   };
 
   const backToMonth = () => {
-    setMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
-    setView("month");
-    setPanelDirection(-1);
-    setMarkedKeys(new Set());
+    returnToMonthView();
     navigator.vibrate?.(8);
   };
 
@@ -228,7 +245,10 @@ export function CalendarPageContent() {
   };
 
   const onDragStart = (event: PlannerEventModel) => {
+    if (!markedKeys.has(event.key)) return;
     setDragError(null);
+    const originTopPx =
+      (event.startHour * 60 + event.startMinute) * SCHEDULE.heightPerMinute;
     dragOriginRef.current = {
       key: event.key,
       startMinutes: event.startHour * 60 + event.startMinute,
@@ -240,6 +260,7 @@ export function CalendarPageContent() {
       originStartMinute: event.startMinute,
       previewStartHour: event.startHour,
       previewStartMinute: event.startMinute,
+      previewTopPx: originTopPx,
       hasConflict: false,
     };
     dragStateRef.current = next;
@@ -250,13 +271,15 @@ export function CalendarPageContent() {
     const origin = dragOriginRef.current;
     if (!origin || origin.key !== event.key) return;
 
-    const originPx = origin.startMinutes * SCHEDULE.heightPerMinute;
-    const newMinutes = Math.round(
-      (originPx + deltaY) / SCHEDULE.heightPerMinute / SCHEDULE.snapMinutes,
-    ) * SCHEDULE.snapMinutes;
+    const hpm = SCHEDULE.heightPerMinute;
+    const originPx = origin.startMinutes * hpm;
+    const maxTopPx = (24 * 60 - origin.duration) * hpm;
+    const previewTopPx = Math.max(0, Math.min(originPx + deltaY, maxTopPx));
+    const snappedMinutes =
+      Math.round(previewTopPx / hpm / SCHEDULE.snapMinutes) * SCHEDULE.snapMinutes;
     const clamped = clampStartMinutes(
-      Math.floor(newMinutes / 60),
-      newMinutes % 60,
+      Math.floor(snappedMinutes / 60),
+      snappedMinutes % 60,
       origin.duration,
     );
     const placement = resolveFreePlacement(
@@ -274,6 +297,7 @@ export function CalendarPageContent() {
       originStartMinute: dragStateRef.current?.originStartMinute ?? event.startMinute,
       previewStartHour: placement.startHour,
       previewStartMinute: placement.startMinute,
+      previewTopPx,
       hasConflict: placement.hasConflict,
     };
     dragStateRef.current = next;
