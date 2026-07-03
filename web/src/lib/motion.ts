@@ -49,6 +49,93 @@ export const MICRO_TRANSITION: Transition = {
   ease: EASE_OUT,
 };
 
+export const LIST_ITEM_HEIGHT_SPRING: Transition = {
+  type: "spring",
+  stiffness: 380,
+  damping: 34,
+  mass: 0.95,
+};
+
+export const LIST_ITEM_HEIGHT_EXIT_SPRING: Transition = {
+  type: "spring",
+  stiffness: 420,
+  damping: 38,
+  mass: 0.9,
+};
+
+export const LIST_ITEM_CONTENT_ENTER_TRANSITION: Transition = {
+  duration: 0.2,
+  ease: EASE_OUT,
+  delay: 0.05,
+};
+
+export const LIST_ITEM_CONTENT_EXIT_TRANSITION: Transition = {
+  duration: 0.12,
+  ease: EASE_IN,
+};
+
+/** Outer shell — height drives smooth container resize while items mount/unmount. */
+export function listItemShellVariants(
+  reduceMotion: boolean | null,
+  exitTransition: Transition = LIST_ITEM_HEIGHT_EXIT_SPRING,
+): Variants {
+  if (reduceMotion) {
+    return {
+      initial: {},
+      animate: {},
+      exit: {},
+    };
+  }
+
+  return {
+    initial: { height: 0 },
+    animate: { height: "auto", transition: LIST_ITEM_HEIGHT_SPRING },
+    exit: { height: 0, transition: exitTransition },
+  };
+}
+
+/** Inner content — fade while the shell opens or closes. */
+export function listItemContentVariants(reduceMotion: boolean | null): Variants {
+  const enterTransition = reduceMotion
+    ? REDUCED_ENTER_TRANSITION
+    : LIST_ITEM_CONTENT_ENTER_TRANSITION;
+  const exitTransition = reduceMotion
+    ? REDUCED_EXIT_TRANSITION
+    : LIST_ITEM_CONTENT_EXIT_TRANSITION;
+  const slide = reduceMotion ? 0 : 4;
+
+  return {
+    initial: { opacity: reduceMotion ? 0.92 : 0, y: slide },
+    animate: { opacity: 1, y: 0, transition: enterTransition },
+    exit: { opacity: reduceMotion ? 0.92 : 0, y: 0, transition: exitTransition },
+  };
+}
+
+export const POP_SCALE_ENTER_TRANSITION: Transition = {
+  duration: 0.24,
+  ease: EASE_OUT,
+};
+
+export const POP_SCALE_EXIT_TRANSITION: Transition = {
+  duration: 0.16,
+  ease: EASE_IN,
+};
+
+/** Fade + scale for overlays and absolutely positioned blocks (FAB, planner events). */
+export function popScaleVariants(reduceMotion: boolean | null): Variants {
+  const enterTransition = reduceMotion ? REDUCED_ENTER_TRANSITION : POP_SCALE_ENTER_TRANSITION;
+  const exitTransition = reduceMotion ? REDUCED_EXIT_TRANSITION : POP_SCALE_EXIT_TRANSITION;
+
+  return {
+    initial: { opacity: reduceMotion ? 0.92 : 0, scale: reduceMotion ? 1 : 0.92 },
+    animate: { opacity: 1, scale: 1, transition: enterTransition },
+    exit: { opacity: reduceMotion ? 0.92 : 0, scale: reduceMotion ? 1 : 0.96, transition: exitTransition },
+  };
+}
+
+/** Stagger FAB enter until a list empty-state shell has mostly finished exiting. */
+export const FAB_STAGGER_ENTER_DELAY_S = 0.2;
+
 /** Slight bounce when a full-height form sheet settles. */
 export const FORM_SHEET_ENTER_SPRING: Transition = {
   type: "spring",
@@ -64,6 +151,29 @@ export const FORM_SHEET_EXIT_TRANSITION: Transition = {
 
 export const FORM_DRAG_DISMISS_PX = 96;
 export const FORM_DRAG_DISMISS_VELOCITY = 520;
+
+/** Horizontal swipe past this distance dismisses a list row. */
+export const SWIPE_DISMISS_PX = 72;
+export const SWIPE_DISMISS_VELOCITY = 380;
+export const SWIPE_DISMISS_DURATION_S = 0.22;
+
+/** Stagger between rows when clearing all notifications. */
+export const BULK_DISMISS_STAGGER_S = 0.07;
+
+/** Notification row exit — softer spring aligned with swipe duration. */
+export const NOTIFICATION_LIST_EXIT_SPRING: Transition = {
+  type: "spring",
+  stiffness: 280,
+  damping: 30,
+  mass: 0.92,
+};
+
+export const NOTIFICATION_LAYOUT_SPRING: Transition = {
+  type: "spring",
+  stiffness: 320,
+  damping: 32,
+  mass: 0.88,
+};
 
 /** Selection mark on planner events — quick zoom-out bounce. */
 export const MARK_BOUNCE_SPRING: Transition = {

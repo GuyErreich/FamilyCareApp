@@ -15,6 +15,7 @@ export function useFabPointerGesture({ onTap, disabled = false }: UseFabPointerG
   const originRef = useRef({ x: 0, y: 0 });
   const longPressFiredRef = useRef(false);
   const draggingRef = useRef(false);
+  const pointerActiveRef = useRef(false);
   const [holdActive, setHoldActive] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
@@ -32,6 +33,7 @@ export function useFabPointerGesture({ onTap, disabled = false }: UseFabPointerG
   };
 
   const resetGesture = () => {
+    pointerActiveRef.current = false;
     clearTimer();
     draggingRef.current = false;
     longPressFiredRef.current = false;
@@ -48,6 +50,7 @@ export function useFabPointerGesture({ onTap, disabled = false }: UseFabPointerG
     if (disabled || event.button !== 0) return;
 
     event.currentTarget.setPointerCapture(event.pointerId);
+    pointerActiveRef.current = true;
     originRef.current = { x: event.clientX, y: event.clientY };
     longPressFiredRef.current = false;
     draggingRef.current = false;
@@ -65,7 +68,7 @@ export function useFabPointerGesture({ onTap, disabled = false }: UseFabPointerG
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (disabled) return;
+    if (disabled || !pointerActiveRef.current) return;
 
     const dx = event.clientX - originRef.current.x;
     const dy = event.clientY - originRef.current.y;

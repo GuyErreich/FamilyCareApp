@@ -1,10 +1,9 @@
-import { ROUTES } from "./constants";
 import { NAV_DIRECTION_CLEAR_MS } from "./motion";
 
 export type SheetNavDirection = "up" | "down";
 
 export function isShiftFormPath(pathname: string): boolean {
-  return pathname === ROUTES.shiftNew || /^\/shifts\/[^/]+$/.test(pathname);
+  return pathname.startsWith("/shifts/");
 }
 
 /** Mark the next route change as a vertical form sheet (call before navigate). */

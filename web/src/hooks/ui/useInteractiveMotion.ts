@@ -34,7 +34,7 @@ export function useInteractiveMotion({
   const whileHover = useMemo(() => {
     if (reduceMotion || disabled || coarsePointer || hover === "none") return undefined;
     if (hover === "card") {
-      return { y: -2, transition: MICRO_TRANSITION };
+      return { scale: 1.01, transition: MICRO_TRANSITION };
     }
     return { scale: 1.03, y: -1, transition: MICRO_TRANSITION };
   }, [coarsePointer, disabled, hover, reduceMotion]);
