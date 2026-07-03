@@ -76,7 +76,12 @@ tasks:
   supabase:functions:deploy:
     desc: Deploy Edge Functions to the linked hosted project
     cmds:
-      - supabase functions deploy on-shift-change
+      - supabase functions deploy on-shift-change refresh-google-calendar-token
+
+  supabase:functions:google-secrets:
+    desc: Sync Google OAuth secrets for calendar token refresh edge function
+    cmds:
+      - bash scripts/supabase-edge-google-secrets.sh
 
   supabase:auth:google:
     desc: Sync Google OAuth from supabase/.env to linked hosted project (config push)
