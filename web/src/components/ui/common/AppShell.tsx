@@ -18,11 +18,13 @@ const routeTitles: Record<string, string> = {
   [ROUTES.calendar]: "Calendar",
   [ROUTES.family]: "Family",
   [ROUTES.settings]: "Settings",
+  [ROUTES.notifications]: "Notifications",
   [ROUTES.shiftNew]: "New shift",
 };
 
 function shellTitle(pathname: string, dashboardTitle: string): string {
   if (pathname === ROUTES.dashboard) return dashboardTitle;
+  if (pathname.endsWith("/view") && pathname.startsWith("/shifts/")) return "Shift details";
   if (pathname.startsWith("/shifts/") && pathname !== ROUTES.shiftNew) return "Edit shift";
   return routeTitles[pathname] ?? "Family Care";
 }

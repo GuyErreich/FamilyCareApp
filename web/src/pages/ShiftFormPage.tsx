@@ -19,6 +19,7 @@ import {
 import { useDeleteShift, useSaveShift } from "../hooks/shifts/useShiftMutations";
 import type { FamilyMember, Shift } from "../lib/database.types";
 import { SCHEDULE } from "../lib/constants";
+import { snapMinutes, toDateKey } from "../lib/dates";
 
 interface ShiftFormValues {
   assignedMemberId: string;
@@ -30,11 +31,14 @@ interface ShiftFormValues {
 }
 
 function buildNewShiftValues(params: URLSearchParams): ShiftFormValues {
+  const now = new Date();
   return {
     assignedMemberId: "",
-    shiftDate: params.get("date") ?? new Date().toISOString().slice(0, 10),
-    startHour: Number(params.get("hour") ?? 9),
-    startMinute: Number(params.get("minute") ?? 0),
+    shiftDate: params.get("date") ?? toDateKey(now),
+    startHour: params.has("hour") ? Number(params.get("hour")) : now.getHours(),
+    startMinute: params.has("minute")
+      ? Number(params.get("minute"))
+      : snapMinutes(now.getMinutes()),
     duration: SCHEDULE.defaultDurationMinutes,
     notes: "",
   };
