@@ -18,8 +18,10 @@ export const ROUTES = {
   calendar: "/calendar",
   family: "/family",
   settings: "/settings",
+  notifications: "/notifications",
   shiftNew: "/shifts/new",
   shiftEdit: (id: string) => `/shifts/${id}`,
+  shiftView: (id: string) => `/shifts/${id}/view`,
 } as const;
 
 export const GOOGLE_CALENDAR_SCOPE =

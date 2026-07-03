@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 
@@ -16,6 +16,30 @@ export function usePushNotifications() {
   const [supported] = useState(detectPushSupport);
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supported || !user?.id) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+        const subscription = await registration?.pushManager.getSubscription();
+        if (!cancelled) {
+          setSubscribed(Boolean(subscription));
+        }
+      } catch {
+        if (!cancelled) {
+          setSubscribed(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supported, user?.id]);
 
   const subscribe = useCallback(async () => {
     if (!user?.id) return;

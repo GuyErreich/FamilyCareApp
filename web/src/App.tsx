@@ -11,6 +11,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { ShiftDetailPage } from "./pages/ShiftDetailPage";
 import { ShiftEditPage } from "./pages/ShiftEditPage";
 import { ShiftFormPage } from "./pages/ShiftFormPage";
 
@@ -57,7 +59,9 @@ export default function App() {
           <Route path={ROUTES.calendar} element={<CalendarPage />} />
           <Route path={ROUTES.family} element={<FamilyPage />} />
           <Route path={ROUTES.settings} element={<SettingsPage />} />
+          <Route path={ROUTES.notifications} element={<NotificationsPage />} />
           <Route path={ROUTES.shiftNew} element={<ShiftFormPage />} />
+          <Route path="/shifts/:id/view" element={<ShiftDetailPage />} />
           <Route path="/shifts/:id" element={<ShiftEditPage />} />
         </Route>
         <Route path="*" element={<Navigate to={ROUTES.dashboard} replace />} />

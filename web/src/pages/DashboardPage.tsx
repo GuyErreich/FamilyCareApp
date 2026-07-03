@@ -1,8 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Bell, ChevronRight, CalendarOff } from "lucide-react";
+import { AnimatedListItem } from "../components/ui/common/AnimatedListItem";
 import { Card } from "../components/ui/common/Card";
 import { Stack } from "../components/ui/common/Stack";
 import { MemberAvatar } from "../components/ui/common/MemberAvatar";
+import { NotificationsSheet } from "../components/ui/common/NotificationsSheet";
 import { EmptyState, ErrorState, LoadingState } from "../components/ui/common/AsyncStates";
 import { useSheetNavigation } from "../hooks/ui/useSheetNavigation";
 import { ROUTES } from "../lib/constants";
@@ -16,7 +19,7 @@ import {
 
 export function DashboardPage() {
   const { openSheet } = useSheetNavigation();
-  const navigate = useNavigate();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const today = toDateKey(new Date());
   const shiftsQuery = useShifts(today, today);
   const membersQuery = useFamilyMembers();
@@ -38,7 +41,8 @@ export function DashboardPage() {
 
   const membersById = new Map((membersQuery.data ?? []).map((m) => [m.id, m]));
   const shifts = shiftsQuery.data ?? [];
-  const unread = (notificationsQuery.data ?? []).filter((n) => !n.read).length;
+  const unreadCount = (notificationsQuery.data ?? []).filter((n) => !n.read).length;
+
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",
     month: "long",
@@ -49,67 +53,78 @@ export function DashboardPage() {
     <Stack gap="lg" stagger>
       <p className="muted page-subline">{todayLabel}</p>
 
-      {unread > 0 ? (
-        <Card
-          variant="accent"
-          interactive
-          onClick={() => navigate(ROUTES.settings)}
-          className="notification-banner-card"
-        >
-          <div className="notification-banner">
-            <span className="notification-banner__icon">
-              <Bell size={22} aria-hidden />
-            </span>
-            <span className="notification-banner__text">
-              {unread} new notification{unread === 1 ? "" : "s"}
-            </span>
-            <span className="badge">{unread}</span>
-            <ChevronRight className="notification-banner__chevron" size={20} aria-hidden />
-          </div>
-        </Card>
-      ) : null}
+      <AnimatePresence initial={false} mode="popLayout">
+        {unreadCount > 0 ? (
+          <AnimatedListItem key="notification-banner">
+            <Card
+              variant="accent"
+              interactive
+              onClick={() => setNotificationsOpen(true)}
+              className="notification-banner-card"
+            >
+              <div className="notification-banner notification-banner--summary">
+                <span className="notification-banner__icon">
+                  <Bell size={22} aria-hidden />
+                </span>
+                <span className="notification-banner__text">
+                  {unreadCount} new notification{unreadCount === 1 ? "" : "s"}
+                </span>
+                <span className="badge">{unreadCount}</span>
+                <ChevronRight className="notification-banner__chevron" size={20} aria-hidden />
+              </div>
+            </Card>
+          </AnimatedListItem>
+        ) : null}
+      </AnimatePresence>
 
-      {shifts.length === 0 ? (
-        <EmptyState
-          icon={CalendarOff}
-          title="No shifts today"
-          actionLabel="Add shift"
-          onAction={() => openSheet(ROUTES.shiftNew)}
-        >
-          Or tap + to schedule a companion shift.
-        </EmptyState>
-      ) : (
-        <Stack staggerFromEdge="start">
-          {shifts.map((shift) => {
-            const member = membersById.get(shift.assigned_member_id);
-            return (
-              <Card
-                key={shift.id}
-                interactive
-                className="shift-chip"
-                style={{ ["--chip-color" as string]: member?.color_hex }}
-                onClick={() => openSheet(ROUTES.shiftEdit(shift.id))}
+      <Stack staggerFromEdge="start">
+        <AnimatePresence initial={false}>
+          {shifts.length === 0 ? (
+            <AnimatedListItem key="dashboard-empty">
+              <EmptyState
+                icon={CalendarOff}
+                title="No shifts today"
+                actionLabel="Add shift"
+                onAction={() => openSheet(ROUTES.shiftNew)}
               >
-                <div className="shift-card">
-                  <MemberAvatar name={member?.name ?? "Companion"} colorHex={member?.color_hex} />
-                  <div className="shift-card__body">
-                    <div className="shift-card__name">{member?.name ?? "Companion"}</div>
-                    <div className="shift-card__time">
-                      {formatShiftRange(
-                        shift.shift_date,
-                        shift.start_hour,
-                        shift.start_minute,
-                        shift.duration_minutes,
-                      )}
+                Schedule a companion shift for today.
+              </EmptyState>
+            </AnimatedListItem>
+          ) : (
+            shifts.map((shift) => {
+              const member = membersById.get(shift.assigned_member_id);
+              return (
+                <AnimatedListItem key={shift.id}>
+                  <Card
+                    interactive
+                    className="shift-chip"
+                    style={{ ["--chip-color" as string]: member?.color_hex }}
+                    onClick={() => openSheet(ROUTES.shiftEdit(shift.id))}
+                  >
+                    <div className="shift-card">
+                      <MemberAvatar name={member?.name ?? "Companion"} colorHex={member?.color_hex} />
+                      <div className="shift-card__body">
+                        <div className="shift-card__name">{member?.name ?? "Companion"}</div>
+                        <div className="shift-card__time">
+                          {formatShiftRange(
+                            shift.shift_date,
+                            shift.start_hour,
+                            shift.start_minute,
+                            shift.duration_minutes,
+                          )}
+                        </div>
+                      </div>
+                      <ChevronRight className="shift-card__chevron" size={20} aria-hidden />
                     </div>
-                  </div>
-                  <ChevronRight className="shift-card__chevron" size={20} aria-hidden />
-                </div>
-              </Card>
-            );
-          })}
-        </Stack>
-      )}
+                  </Card>
+                </AnimatedListItem>
+              );
+            })
+          )}
+        </AnimatePresence>
+      </Stack>
+
+      <NotificationsSheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
     </Stack>
   );
 }
