@@ -11,6 +11,27 @@
     <meta name="apple-mobile-web-app-title" content="FamilyCare" />
     <meta name="description" content="Coordinate family companion shifts" />
     <title>Family Care Scheduler</title>
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var id =
+            localStorage.getItem("familycare-theme") ||
+            localStorage.getItem("familycare-test-palette");
+          var raw = localStorage.getItem("familycare-theme-tokens");
+          var scheme = localStorage.getItem("familycare-theme-scheme");
+          if (!raw) return;
+          var tokens = JSON.parse(raw);
+          for (var key in tokens) {
+            if (Object.prototype.hasOwnProperty.call(tokens, key)) {
+              root.style.setProperty(key, tokens[key]);
+            }
+          }
+          if (scheme) root.style.colorScheme = scheme;
+          if (id) root.dataset.palette = id;
+        } catch (_) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

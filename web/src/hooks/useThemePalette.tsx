@@ -12,24 +12,15 @@ import {
   type ThemePaletteContextValue,
 } from "../context/themePaletteContext";
 import {
-  applyPaletteTokens,
-  DEFAULT_PALETTE_ID,
   getPalette,
   getPaletteGroups,
   type PaletteId,
 } from "../lib/themePalettes";
-
-const STORAGE_KEY = "familycare-theme";
-const LEGACY_STORAGE_KEY = "familycare-test-palette";
-
-function readStoredPaletteId(): PaletteId {
-  const stored =
-    localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-  if (stored && THEME_PALETTES.some((p) => p.id === stored)) {
-    return stored as PaletteId;
-  }
-  return DEFAULT_PALETTE_ID;
-}
+import {
+  applyStoredThemePalette,
+  persistThemePalette,
+  readStoredPaletteId,
+} from "../lib/themeStorage";
 
 function resolveScheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -37,7 +28,7 @@ function resolveScheme(): "light" | "dark" {
 
 /** Apply stored palette before React mounts to avoid a flash of default tokens. */
 export function bootstrapThemePalette(): void {
-  applyPaletteTokens(getPalette(readStoredPaletteId()), resolveScheme());
+  applyStoredThemePalette();
 }
 
 export function ThemePaletteProvider({ children }: { children: ReactNode }) {
@@ -45,28 +36,25 @@ export function ThemePaletteProvider({ children }: { children: ReactNode }) {
 
   const palette = useMemo(() => getPalette(paletteId), [paletteId]);
 
-  const apply = useCallback((id: PaletteId) => {
-    applyPaletteTokens(getPalette(id), resolveScheme());
-  }, []);
-
   useEffect(() => {
-    apply(paletteId);
-    localStorage.setItem(STORAGE_KEY, paletteId);
-  }, [paletteId, apply]);
+    persistThemePalette(palette, resolveScheme());
+  }, [palette]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
       const current = getPalette(paletteId);
       if (current.fixedScheme) return;
-      apply(paletteId);
+      persistThemePalette(current, resolveScheme());
     };
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, [paletteId, apply]);
+  }, [paletteId]);
 
   const setPaletteId = useCallback((id: PaletteId) => {
+    const next = getPalette(id);
     setPaletteIdState(id);
+    persistThemePalette(next, resolveScheme());
   }, []);
 
   const value = useMemo<ThemePaletteContextValue>(
