@@ -33,13 +33,25 @@ jobs:
           project_ref="${SUPABASE_PROJECT_REF:-}"
           if [[ -z "$project_ref" && -n "${VITE_SUPABASE_URL:-}" ]]; then
             project_ref="$(echo "$VITE_SUPABASE_URL" | sed -E 's#^https?://([^.]+)\.supabase\.co.*#\1#')"
+            if [[ "$project_ref" == "$VITE_SUPABASE_URL" ]]; then
+              echo "Could not parse project ref from VITE_SUPABASE_URL: $VITE_SUPABASE_URL"
+              echo "Expected format: https://<project-ref>.supabase.co"
+              project_ref=""
+            fi
           fi
 
           if [[ -z "$project_ref" ]]; then
-            echo "Missing SUPABASE_PROJECT_REF and could not derive from VITE_SUPABASE_URL."
+            echo "::error::Missing Supabase project ref."
+            echo ""
+            echo "Set ONE of these GitHub repository secrets (Settings → Secrets → Actions):"
+            echo "  SUPABASE_PROJECT_REF=<your-project-ref>"
+            echo "  VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co"
+            echo ""
+            echo "Find project ref in Supabase Dashboard URL: https://supabase.com/dashboard/project/<ref>"
             exit 1
           fi
 
+          echo "Using Supabase project ref: $project_ref"
           echo "SUPABASE_PROJECT_REF=$project_ref" >> "$GITHUB_ENV"
 
       - name: Validate Supabase deploy secrets
@@ -52,8 +64,10 @@ jobs:
           done
 
           if [ -n "$missing" ]; then
-            echo "Missing required Supabase deploy secrets:$missing"
-            echo "See .cursor/skills/project/platform/deploy-secrets/references/secrets-map.md"
+            echo "::error::Missing required Supabase deploy secrets:$missing"
+            echo ""
+            echo "Set these in GitHub → Settings → Secrets and variables → Actions"
+            echo "See: .cursor/skills/project/platform/deploy-secrets/references/secrets-map.md"
             exit 1
           fi
 
