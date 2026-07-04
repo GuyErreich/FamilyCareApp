@@ -58,12 +58,14 @@ Use Production when you are ready to complete **OAuth app verification** (below)
 
 ## OAuth client and Supabase
 
-### Redirect URIs (Web application client)
+### Redirect URIs and JavaScript origins
 
 | Environment | Authorized redirect URI |
 |-------------|-------------------------|
 | Hosted Supabase | `https://<project-ref>.supabase.co/auth/v1/callback` |
 | Local Supabase | `http://127.0.0.1:54321/auth/v1/callback` |
+
+**CI sync:** On push to `dev`, [scripts/ci/gcp-oauth-sync.sh](../scripts/ci/gcp-oauth-sync.sh) merges required URIs and JS origins into the GCP OAuth Web client using `GCP_SERVICE_ACCOUNT_JSON`. One-time manual setup still required for consent screen (Testing/Production) and test users.
 
 ### JavaScript origins
 

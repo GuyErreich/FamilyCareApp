@@ -1,170 +1,224 @@
-# Secrets map — Cloudflare, Supabase, GitHub
+# Secrets map — GitHub control plane
 
-One-page reference for Family Care Scheduler. Values are examples; replace with yours.
+GitHub is the **single secrets store**. On push to **`dev`**, Actions configure Supabase, Cloudflare Pages, and GCP OAuth URIs.
 
 ## Architecture
 
-```
-Push to dev branch
-    → Supabase deploy (migrations, secrets, auth config, Edge Functions)
-    → Security smoke tests (live Edge Functions)
-    → Cloudflare Pages deploy (web/dist)
-
-PR / push to master or dev
-    → Quality gates only (lint, test, audit, Gitleaks, CodeQL)
+```mermaid
+flowchart LR
+  GH[GitHub Environment dev]
+  GH --> Supa[supabase-deploy]
+  GH --> GCP[gcp-oauth-sync]
+  GH --> CF[cloudflare deploy + env sync]
+  Supa --> Supabase
+  GCP --> GoogleCloud
+  CF --> Cloudflare
 ```
 
 ---
 
-## 1. Cloudflare — Pages deploy
+## Repository secrets (PR CI only)
 
-**Dashboard:** My Profile → **API Tokens** → Create token with **Cloudflare Pages** permissions
+Used by [test.yml](.github/workflows/test.yml) on every PR (no `environment: dev`):
 
-| Copy | Goes to |
-|---|---|
-| Token value | GitHub `CLOUDFLARE_API_TOKEN` |
-| Account ID | GitHub `CLOUDFLARE_ACCOUNT_ID` |
-| Pages project name | GitHub `CLOUDFLARE_PAGES_PROJECT_NAME` |
+| Secret | Purpose |
+|--------|---------|
+| `VITE_SUPABASE_URL` | Production build in CI |
+| `VITE_SUPABASE_ANON_KEY` | Production build in CI |
+
+Duplicate these on **`dev`** environment too if you prefer one list for deploy.
 
 ---
 
-## 2. Supabase — CI deploy (`scripts/ci/supabase-deploy.sh`)
+## Environment `dev` secrets (deploy pipeline)
 
-On push to **`dev`**, GitHub Actions runs (in order):
+Bootstrap environment + branch deploy rule:
 
-1. `supabase db push` — apply `supabase/migrations/`
-2. `supabase secrets set` — VAPID + Google OAuth for Edge Functions
-3. `supabase config push` — sync Google Auth provider from `config.toml`
-4. `supabase functions deploy` — `on-shift-change`, `refresh-google-calendar-token`
+```bash
+task infra:bootstrap:github
+# or: bash scripts/ci/bootstrap-gh-dev-environment.sh
+```
 
-**Required GitHub secrets for Supabase deploy:**
+Restricts jobs with `environment: dev` to the **`dev`** branch only. Then set secrets (see below).
 
-| Secret | Source |
-|--------|--------|
-| `SUPABASE_ACCESS_TOKEN` | [Dashboard → Account → Access Tokens](https://supabase.com/dashboard/account/tokens) |
-| `SUPABASE_DB_PASSWORD` | Database password from project create |
-| `SUPABASE_PROJECT_REF` | Project ref (optional if `VITE_SUPABASE_URL` is set — derived automatically) |
-| `VAPID_PUBLIC_KEY` | Web Push public key (same value as `VITE_VAPID_PUBLIC_KEY` in web app) |
-| `VAPID_PRIVATE_KEY` | Web Push private key — **never** in `VITE_*` |
+**403 "Resource not accessible by personal access token"?** Your `gh` token lacks environment admin rights. Re-login with `gh auth login`, or use a fine-grained PAT with **Administration: Read and write** + **Actions: Read** + **Secrets: Read and write** on this repo. UI fallback: Settings → Environments → `dev` → Deployment branches → add `dev`.
+
+| Secret | Configures |
+|--------|------------|
+| **Supabase** | |
+| `SUPABASE_ACCESS_TOKEN` | Supabase CLI — classic PAT today; scoped PAT when available on your account |
+| `SUPABASE_DB_PASSWORD` | Postgres password from project create |
+| `SUPABASE_PROJECT_REF` | Optional — derived from `VITE_SUPABASE_URL` if unset |
+| `SUPABASE_SERVICE_ROLE_KEY` | Smoke tests |
+| `VITE_SUPABASE_URL` | Build, auth callback derivation, Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Build |
+| `VAPID_PUBLIC_KEY` | Edge Function Web Push + Cloudflare `VITE_VAPID_PUBLIC_KEY` at build |
+| `VAPID_PRIVATE_KEY` | Edge Function only — never `VITE_*` |
 | `VAPID_SUBJECT` | e.g. `mailto:you@example.com` |
-| `GOOGLE_CLIENT_ID` | Google Cloud OAuth Web client ID |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth Web client secret |
-
-Local equivalent (export env vars, then):
-
-```bash
-task supabase:deploy
-```
-
-Manual one-offs (without full CI script):
-
-```bash
-task supabase:push
-task supabase:functions:google-secrets   # reads supabase/.env
-task supabase:functions:deploy
-task supabase:auth:google
-```
-
-**List secret names on hosted project:** `supabase secrets list`
+| `GOOGLE_CLIENT_ID` | Supabase Auth + Edge Function + GCP sync fallback |
+| `GOOGLE_CLIENT_SECRET` | Supabase Auth + Edge Function |
+| **Cloudflare** | |
+| `CLOUDFLARE_API_TOKEN` | Pages API token |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID |
+| `CLOUDFLARE_PAGES_PROJECT_NAME` | e.g. `family-care-scheduler` |
+| `DEPLOY_SITE_URL` | Canonical app origin, e.g. `https://family-care-scheduler.pages.dev` (no trailing slash) |
+| **GCP** | |
+| `GCP_PROJECT_ID` | e.g. `family-care-scheduler-dev` |
+| `GCP_OAUTH_CLIENT_ID` | Numeric OAuth client ID from GCP Console (optional if `GOOGLE_CLIENT_ID` set) |
+| `GCP_SERVICE_ACCOUNT_JSON` | Service account key JSON with permission to update OAuth client |
 
 ---
 
-## 3. GitHub — `gh secret set`
+## Bootstrap commands
 
-Repository secrets (Settings → Secrets and variables → Actions). From repo root:
+**1. Environment + branch rule** (only `dev` branch can use deploy secrets):
+
+```bash
+task infra:bootstrap:github
+```
+
+**2. Print secret commands** (no values):
+
+```bash
+task infra:print-secrets
+```
+
+Set environment secrets:
 
 ```bash
 REPO="GuyErreich/FamilyCareApp"
 
-# Supabase deploy (dev branch push)
-gh secret set SUPABASE_ACCESS_TOKEN   --body "<access-token>"     --repo "$REPO"
-gh secret set SUPABASE_DB_PASSWORD    --body "<db-password>"      --repo "$REPO"
-gh secret set SUPABASE_PROJECT_REF    --body "<project-ref>"      --repo "$REPO"
-gh secret set VAPID_PUBLIC_KEY        --body "<vapid-public>"     --repo "$REPO"
-gh secret set VAPID_PRIVATE_KEY       --body "<vapid-private>"    --repo "$REPO"
-gh secret set VAPID_SUBJECT           --body "mailto:you@example.com" --repo "$REPO"
-gh secret set GOOGLE_CLIENT_ID        --body "<google-client-id>" --repo "$REPO"
-gh secret set GOOGLE_CLIENT_SECRET    --body "<google-secret>"    --repo "$REPO"
-
-# Cloudflare Pages deploy + cleanup
-gh secret set CLOUDFLARE_API_TOKEN          --body "<pages-api-token>" --repo "$REPO"
-gh secret set CLOUDFLARE_ACCOUNT_ID         --body "<account-id>"       --repo "$REPO"
-gh secret set CLOUDFLARE_PAGES_PROJECT_NAME --body "<pages-project>"    --repo "$REPO"
-
-# Vite build + smoke tests (Supabase Dashboard → Settings → API)
-gh secret set VITE_SUPABASE_URL       --body "https://<ref>.supabase.co" --repo "$REPO"
-gh secret set VITE_SUPABASE_ANON_KEY  --body "<anon-key>"                --repo "$REPO"
-gh secret set SUPABASE_SERVICE_ROLE_KEY --body "<service-role-key>"      --repo "$REPO"
+gh secret set SUPABASE_ACCESS_TOKEN --env dev --body "<token>" --repo "$REPO"
+gh secret set DEPLOY_SITE_URL --env dev --body "https://your-app.pages.dev" --repo "$REPO"
+# ... see print-gh-secret-commands.sh for full list
 ```
 
-**Avoid shell history for sensitive values:**
+Safer for sensitive values:
 
 ```bash
 read -s -p "Secret: " VAL; echo
-gh secret set SUPABASE_SERVICE_ROLE_KEY --body "$VAL"
+gh secret set SUPABASE_SERVICE_ROLE_KEY --env dev --body "$VAL" --repo "$REPO"
 unset VAL
 ```
 
-**List names:** `gh secret list --repo "$REPO"`
-
-**Re-run deploy:**
+Service account JSON file:
 
 ```bash
-gh run list --workflow deploy.yml --limit 3
-gh run rerun <run-id>
+gh secret set GCP_SERVICE_ACCOUNT_JSON --env dev --body-file ./gcp-ci-key.json --repo "$REPO"
 ```
 
 ---
 
-## 4. Local only — `web/.env.local` / `supabase/.env`
+## What CI configures automatically
 
-**Never commit.**
+| Platform | Script | On each `dev` push |
+|----------|--------|-------------------|
+| **Supabase** | [supabase-deploy.sh](../../scripts/ci/supabase-deploy.sh) | Migrations, edge secrets, auth URLs (`DEPLOY_SITE_URL`), Google provider, functions |
+| **GCP** | [gcp-oauth-sync.sh](../../scripts/ci/gcp-oauth-sync.sh) | Merge JS origins + redirect URIs on OAuth Web client |
+| **Cloudflare** | [cloudflare-pages-sync.sh](../../scripts/ci/cloudflare-pages-sync.sh) | Pages env vars + deploy `web/dist` |
 
-| File | Used for |
-|------|----------|
-| `web/.env.local` | Vite dev, smoke tests |
-| `supabase/.env` | Local `task supabase:auth:google`, `task supabase:functions:google-secrets` |
+---
 
-```env
-# web/.env.local
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-VITE_VAPID_PUBLIC_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+## One-time manual bootstrap (not in GitHub)
+
+| Step | Where |
+|------|-------|
+| Create Supabase project | Supabase Dashboard |
+| Create Cloudflare Pages project | Cloudflare Dashboard |
+| Create GCP project + Calendar API | Google Cloud Console |
+| Create OAuth **Web** client | GCP → Credentials |
+| OAuth consent **Testing** + test users | [docs/google-oauth.md](../../../docs/google-oauth.md) |
+| Create GCP service account + JSON key | IAM → Service Accounts |
+| Generate VAPID keys | `cd web && npx web-push generate-vapid-keys` |
+
+After bootstrap, **only update GitHub secrets** — CI syncs the rest.
+
+---
+
+## Supabase CLI token (`SUPABASE_ACCESS_TOKEN`)
+
+Supabase is rolling out **scoped** access tokens (project + permission limits). Many accounts still only see **classic** tokens — that is normal today.
+
+### If you see Classic / Scoped tabs
+
+Dashboard → your avatar → **Account** → **Access Tokens**  
+([supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens))
+
+1. Open the **Scoped** tab → **Generate new token**
+2. **Name:** `family-care-github-dev-ci`
+3. **Expiry:** e.g. 90 days
+4. **Resource access:** **Selected projects** → your Family Care project only
+5. **Permissions — write** for: Database, Auth, Edge Functions, Edge Function secrets
+6. Copy the token once → store in GitHub (below)
+
+Direct URL (when rolled out): `https://supabase.com/dashboard/account/tokens/scoped`
+
+### If you only see classic tokens (most common today)
+
+You **cannot** scope a classic PAT per project in the dashboard. Mitigate instead:
+
+| Control | What it does |
+|---------|----------------|
+| **GitHub Environment `dev`** | Token only available to deploy jobs, not PR CI |
+| **Branch deploy rule** | Only `dev` branch can use environment secrets (`task infra:bootstrap:github`) |
+| **Dedicated token name** | e.g. `family-care-ci` — easy to revoke if leaked |
+| **Rotate** | Revoke and regenerate periodically in Account → Access Tokens |
+
+**Create classic token:**
+
+1. [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens) → **Generate new token**
+2. Name: `family-care-github-dev-ci`
+3. Copy token (shown once)
+
+Classic tokens inherit your **full account** access to all projects you can see — keep it **only** in GitHub Environment `dev`, never in repo-level secrets or local `.env` commits.
+
+### Store in GitHub Environment `dev`
+
+```bash
+REPO="GuyErreich/FamilyCareApp"
+
+read -s -p "Supabase access token: " SUPABASE_ACCESS_TOKEN; echo
+gh secret set SUPABASE_ACCESS_TOKEN --env dev --body "$SUPABASE_ACCESS_TOKEN" --repo "$REPO"
+unset SUPABASE_ACCESS_TOKEN
+```
+
+Or: repo → **Settings** → **Environments** → **dev** → **Environment secrets**.
+
+### Still required separately
+
+| Secret | Why |
+|--------|-----|
+| `SUPABASE_DB_PASSWORD` | Postgres password for `supabase link` / `db push` — not part of the access token |
+| `VITE_SUPABASE_URL` / keys | Project API URL and anon key — Project Settings → API |
+
+### Verify
+
+Push to **`dev`** or re-run **Supabase Deploy**. On failure, check the CLI step in the log; scoped tokens fail with missing permission — classic tokens fail with auth or wrong project ref.
+
+---
+
+## Local mirror
+
+Export the same env vars as GitHub secrets, then:
+
+```bash
+task infra:sync:dev
 ```
 
 ---
 
-## 5. Sync checklist (avoid deploy gate failures)
-
-| Must be ready | Why |
-|---|---|
-| All Supabase + Cloudflare secrets set in GitHub | `deploy.yml` validates before each stage |
-| GitHub Environment **`dev`** created | Supabase deploy + Pages deploy target it |
-| **`dev`** branch exists and is pushed | Deploy triggers on push to `dev` only |
-| `master` stays quality-gates-only | No auto-deploy to production |
-
----
-
-## 6. Branch model
+## Branch model
 
 | Branch | CI | Deploy |
 |--------|-----|--------|
-| `master` | lint, test, audit, Gitleaks, CodeQL | none |
-| `dev` | same quality gates | Supabase → smoke tests → Cloudflare Pages |
-
-Create `dev` once:
-
-```bash
-git checkout -b dev
-git push -u origin dev
-```
+| `master` | Quality gates | None |
+| `dev` | Quality gates | Full control-plane sync |
 
 ---
 
-## 7. Quick smoke test (local)
+## Re-run deploy
 
 ```bash
-task web:security:google-calendar-token
-task web:security:on-shift-change
+gh run list --workflow deploy.yml --limit 3 --repo GuyErreich/FamilyCareApp
+gh run rerun <run-id> --repo GuyErreich/FamilyCareApp
 ```

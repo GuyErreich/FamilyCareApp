@@ -159,7 +159,9 @@ Quality gates run on every PR and push to **`master`** or **`dev`**. Auto-deploy
 | Secret Scan | PR / push → `master`, `dev` | Gitleaks |
 | CodeQL | PR / push → `master`, `dev` + weekly | Static analysis |
 | Supabase Migration Guard | PR changing `supabase/**/*.sql` | Require migration when schema SQL changes |
-| Deploy | Push → `dev` | Supabase (DB + secrets + functions) → smoke tests → Cloudflare Pages |
+| License Header Check | PR / push → `dev` | Auto-fix MIT headers in `web/src` |
+| PR Labeler | PR opened/updated | Path- and branch-based labels |
+| Deploy | Push → `dev` | GCP OAuth URIs + Supabase + smoke tests + Cloudflare Pages |
 | Cleanup Dev Deployments | Daily cron | Remove stale preview deployments (>7 days) |
 
 ### Local checks
@@ -178,38 +180,37 @@ task web:security:google-calendar-token
 task web:security:on-shift-change
 ```
 
-### GitHub secrets (Actions)
+### GitHub secrets (control plane)
+
+**Repository secrets** (PR builds only): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+
+**Environment `dev` secrets** (deploy pipeline): everything else — Supabase, Cloudflare, GCP, VAPID, Google OAuth.
+
+```bash
+task infra:print-secrets      # print gh secret set template
+task infra:bootstrap:github   # create dev env + restrict deploys to dev branch
+```
 
 | Secret | Purpose |
 |--------|---------|
-| `SUPABASE_ACCESS_TOKEN` | Supabase CLI auth (migrations, secrets, functions) |
-| `SUPABASE_DB_PASSWORD` | `db push` to hosted Postgres |
-| `SUPABASE_PROJECT_REF` | Project ref (optional if `VITE_SUPABASE_URL` set) |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Edge Function Web Push secrets |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Auth + calendar Edge Function OAuth |
-| `VITE_SUPABASE_URL` | CI build + smoke tests |
-| `VITE_SUPABASE_ANON_KEY` | CI build + smoke tests |
-| `SUPABASE_SERVICE_ROLE_KEY` | Smoke tests only |
-| `CLOUDFLARE_API_TOKEN` | Pages deploy + cleanup |
-| `CLOUDFLARE_ACCOUNT_ID` | Pages deploy + cleanup |
-| `CLOUDFLARE_PAGES_PROJECT_NAME` | Pages deploy + cleanup |
+| `DEPLOY_SITE_URL` | Hosted app URL → Supabase auth + GCP JS origins |
+| `SUPABASE_ACCESS_TOKEN` / `SUPABASE_DB_PASSWORD` | Supabase CLI deploy |
+| `VAPID_*` / `GOOGLE_*` | Edge Functions + Auth (CI pushes to Supabase) |
+| `GCP_PROJECT_ID` / `GCP_SERVICE_ACCOUNT_JSON` | GCP OAuth URI sync |
+| `CLOUDFLARE_*` | Pages deploy + env var sync |
 
-Set via `gh secret set` — full cheat sheet: `.cursor/skills/project/platform/deploy-secrets/references/secrets-map.md`.
+Full list: `.cursor/skills/project/platform/deploy-secrets/references/secrets-map.md`
 
 ### First-time setup
 
-1. Create GitHub Environment **`dev`** (Settings → Environments)
-2. Set all repository secrets listed above (including Supabase deploy secrets)
-3. Create and push a **`dev`** branch from `master`:
-   ```bash
-   git checkout -b dev
-   git push -u origin dev
-   ```
-4. Push to `dev` to trigger: Supabase deploy → smoke tests → Cloudflare Pages
+1. Bootstrap GitHub Environment **`dev`** and branch rule: `task infra:bootstrap:github`
+2. Run `task infra:print-secrets` and set all **`dev`** environment secrets (+ repo secrets for PR CI)
+3. One-time GCP bootstrap: OAuth Web client, service account, Testing mode + test users ([docs/google-oauth.md](docs/google-oauth.md))
+4. Push to **`dev`** triggers: GCP URI sync → Supabase deploy → smoke tests → Cloudflare Pages
 
-**Branch model:** `master` = quality gates only · `dev` = full deploy pipeline
+**Branch model:** `master` = quality gates only · `dev` = full control-plane deploy
 
-Manual local Supabase deploy (same steps as CI, with env vars exported): `task supabase:deploy`
+Local mirror (export env vars first): `task infra:sync:dev`
 
 ## Environment variables (web)
 

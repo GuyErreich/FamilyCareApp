@@ -9,29 +9,30 @@ alwaysApply: false
 ## Local pre-PR gate
 
 - Run `task web:check` (lint, test, build) before opening PRs.
-- Optional: run security smoke tests against hosted Supabase with `task web:security:google-calendar-token` and `task web:security:on-shift-change` (requires secrets in `web/.env.local`).
+- Optional: run security smoke tests with `task web:security:*` (requires `web/.env.local`).
 
 ## GitHub Actions workflows
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
 | `test.yml` | PR / push → `master`, `dev` | Lint, Vitest, build, npm audit, Semgrep |
-| `secret-scan.yml` | PR / push → `master`, `dev` | Gitleaks full-history scan |
-| `codeql.yml` | PR / push → `master`, `dev` + weekly cron | CodeQL SAST |
-| `supabase-migration-guard.yml` | PR changing `supabase/**/*.sql` | Require migration file when schema SQL changes |
-| `supabase-deploy.yml` | Called from `deploy.yml` | Migrations, secrets, auth config, Edge Functions |
-| `deploy.yml` | Push → `dev` only | Supabase deploy → smoke tests → Cloudflare Pages |
-| `cleanup-dev-deployments.yml` | Daily cron | Delete stale CF Pages preview deployments (>7 days) |
+| `secret-scan.yml` | PR / push → `master`, `dev` | Gitleaks |
+| `codeql.yml` | PR / push → `master`, `dev` + weekly | CodeQL SAST |
+| `supabase-migration-guard.yml` | PR changing `supabase/**/*.sql` | Require migration file |
+| `license-check.yml` | PR / push → `dev` | Auto-fix MIT headers in `web/src` |
+| `pr-labeler.yml` | PR opened/updated | Path- and branch-based labels |
+| `gcp-oauth-sync.yml` | Called from `deploy.yml` | GCP OAuth URI sync |
+| `supabase-deploy.yml` | Called from `deploy.yml` | Supabase full deploy |
+| `deploy.yml` | Push → `dev` | GCP + Supabase + smokes + Cloudflare |
+| `cleanup-dev-deployments.yml` | Daily cron | Stale CF preview cleanup |
 
-## Pre-commit
+## Secrets
 
-Install once: `pre-commit install` (requires [pre-commit](https://pre-commit.com/)). Runs Gitleaks and hygiene checks locally.
-
-## Required repo secrets
-
-See `.cursor/skills/project/platform/deploy-secrets/references/secrets-map.md` for full secret list (`SUPABASE_*`, `VAPID_*`, `GOOGLE_*`, `CLOUDFLARE_*`, `VITE_*`).
+- **Repository:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (PR builds)
+- **Environment `dev`:** all deploy secrets — see `deploy-secrets/references/secrets-map.md`
+- Bootstrap: `task infra:print-secrets`
 
 ## Branch model
 
-- **`master`**: quality gates only (no auto-deploy)
-- **`dev`**: quality gates + Supabase deploy + smoke tests + Cloudflare Pages
+- **`master`**: quality gates only
+- **`dev`**: control-plane deploy (GCP + Supabase + Cloudflare)

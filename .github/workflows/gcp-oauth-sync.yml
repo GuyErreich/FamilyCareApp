@@ -1,0 +1,56 @@
+name: GCP OAuth Sync
+
+"on":
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    name: Sync OAuth client URIs
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      GCP_OAUTH_CLIENT_ID: ${{ secrets.GCP_OAUTH_CLIENT_ID }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      DEPLOY_SITE_URL: ${{ secrets.DEPLOY_SITE_URL }}
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      GCP_SERVICE_ACCOUNT_JSON: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate GCP sync secrets
+        run: |
+          missing=""
+          for key in GCP_PROJECT_ID DEPLOY_SITE_URL VITE_SUPABASE_URL; do
+            if [ -z "${!key}" ]; then
+              missing="$missing $key"
+            fi
+          done
+          if [ -z "${GCP_OAUTH_CLIENT_ID:-}" ] && [ -z "${GOOGLE_CLIENT_ID:-}" ]; then
+            missing="$missing GCP_OAUTH_CLIENT_ID|GOOGLE_CLIENT_ID"
+          fi
+          if [ -z "${GCP_SERVICE_ACCOUNT_JSON:-}" ]; then
+            missing="$missing GCP_SERVICE_ACCOUNT_JSON"
+          fi
+
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required GCP sync secrets:$missing"
+            echo "See: .cursor/skills/project/platform/deploy-secrets/references/secrets-map.md"
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Sync GCP OAuth redirect URIs and JavaScript origins
+        run: bash scripts/ci/gcp-oauth-sync.sh

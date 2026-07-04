@@ -8,6 +8,7 @@ jobs:
   smoke-test:
     name: Security Smoke Tests (on-shift-change)
     runs-on: ubuntu-latest
+    environment: dev
     defaults:
       run:
         working-directory: web

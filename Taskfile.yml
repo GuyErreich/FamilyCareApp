@@ -100,6 +100,33 @@ tasks:
     cmds:
       - bash scripts/ci/supabase-deploy.sh
 
+  infra:sync:gcp:
+    desc: Sync GCP OAuth client URIs from env vars (same as CI)
+    cmds:
+      - bash scripts/ci/gcp-oauth-sync.sh
+
+  infra:sync:cloudflare:
+    desc: Sync Cloudflare Pages env vars from env vars (same as CI)
+    cmds:
+      - bash scripts/ci/cloudflare-pages-sync.sh
+
+  infra:sync:dev:
+    desc: Run all CI platform sync scripts (requires exported GH-equivalent env vars)
+    cmds:
+      - bash scripts/ci/gcp-oauth-sync.sh
+      - bash scripts/ci/supabase-deploy.sh
+      - bash scripts/ci/cloudflare-pages-sync.sh
+
+  infra:print-secrets:
+    desc: Print gh secret set commands for GitHub Environment dev
+    cmds:
+      - bash scripts/ci/print-gh-secret-commands.sh
+
+  infra:bootstrap:github:
+    desc: Create GitHub Environment dev and restrict deploy jobs to dev branch (gh api)
+    cmds:
+      - bash scripts/ci/bootstrap-gh-dev-environment.sh
+
   supabase:auth:google:
     desc: Sync Google OAuth from supabase/.env to linked hosted project (config push)
     cmds:

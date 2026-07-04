@@ -5,17 +5,23 @@ on:
     branches: ["dev"]
 
 jobs:
+  gcp-oauth-sync:
+    uses: ./.github/workflows/gcp-oauth-sync.yml
+    secrets: inherit
+
   supabase-deploy:
     uses: ./.github/workflows/supabase-deploy.yml
     secrets: inherit
 
   google-calendar-token-smoke-test:
     needs: [supabase-deploy]
+    environment: dev
     uses: ./.github/workflows/google-calendar-token-security-smoke.yml
     secrets: inherit
 
   on-shift-change-smoke-test:
     needs: [supabase-deploy]
+    environment: dev
     uses: ./.github/workflows/on-shift-change-security-smoke.yml
     secrets: inherit
 
@@ -45,7 +51,7 @@ jobs:
           echo "All smoke jobs passed."
 
   deploy:
-    needs: [smoke-tests-gate]
+    needs: [smoke-tests-gate, gcp-oauth-sync]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,17 +73,20 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT_NAME: ${{ secrets.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          DEPLOY_SITE_URL: ${{ secrets.DEPLOY_SITE_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           missing=""
-          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT_NAME; do
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PAGES_PROJECT_NAME DEPLOY_SITE_URL VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY; do
             if [ -z "${!key}" ]; then
               missing="$missing $key"
             fi
           done
 
           if [ -n "$missing" ]; then
-            echo "Missing required deploy configuration:$missing"
-            echo "Set the listed missing key(s) above as repository secrets."
+            echo "::error::Missing required deploy configuration:$missing"
+            echo "Set secrets on GitHub Environment dev (see deploy-secrets skill)."
             exit 1
           fi
 
@@ -96,6 +105,17 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+
+      - name: Sync Cloudflare Pages environment variables
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT_NAME: ${{ secrets.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+        run: bash ../scripts/ci/cloudflare-pages-sync.sh
 
       - name: Deploy to Cloudflare Pages
         id: cloudflare
