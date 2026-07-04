@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
@@ -148,15 +148,18 @@ export function CalendarPageContent() {
 
   useEffect(() => {
     if (location.pathname !== ROUTES.calendar) return;
-    if (location.state?.monthView != null) {
+    if (location.state?.monthView == null) return;
+    startTransition(() => {
       returnToMonthView();
-    }
+    });
   }, [location.pathname, location.state, returnToMonthView]);
 
   useEffect(() => {
     if (location.pathname !== ROUTES.calendar) return;
     if (readCalendarView() === "month") {
-      returnToMonthView();
+      startTransition(() => {
+        returnToMonthView();
+      });
     }
     // Only when entering the calendar route from another tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps

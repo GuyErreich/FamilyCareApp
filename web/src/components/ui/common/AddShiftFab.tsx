@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useCoarsePointer } from "../../../hooks/ui/useCoarsePointer";
 import { useFabPointerGesture } from "../../../hooks/ui/useFabPointerGesture";
 import { useSheetNavigation } from "../../../hooks/ui/useSheetNavigation";
@@ -23,13 +23,13 @@ export function AddShiftFab({ visible }: AddShiftFabProps) {
   const coarsePointer = useCoarsePointer();
   const { openSheet } = useSheetNavigation();
   const prevVisible = useRef(visible);
-
-  const staggerEnter = visible && !prevVisible.current && !reduceMotion;
-  const enterDelay = staggerEnter ? FAB_STAGGER_ENTER_DELAY_S : 0;
+  const [enterDelay, setEnterDelay] = useState(0);
 
   useEffect(() => {
+    const shouldStagger = visible && !prevVisible.current && !reduceMotion;
+    setEnterDelay(shouldStagger ? FAB_STAGGER_ENTER_DELAY_S : 0);
     prevVisible.current = visible;
-  }, [visible]);
+  }, [visible, reduceMotion]);
 
   const activate = useCallback(() => {
     playClickSound();

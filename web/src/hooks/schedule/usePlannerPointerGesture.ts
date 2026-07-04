@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 const LONG_PRESS_MS = 450;
 const DRAG_THRESHOLD_COARSE_PX = 8;
@@ -139,12 +139,10 @@ export function usePlannerPointerGesture({
     longPressFiredRef.current = false;
   };
 
-  const onClick = coarsePointer
-    ? undefined
-    : () => {
-        if (suppressClickRef.current || didDragRef.current) return;
-        onTap();
-      };
+  const handleClick = useCallback(() => {
+    if (suppressClickRef.current || didDragRef.current) return;
+    onTap();
+  }, [onTap]);
 
   return {
     isDragging,
@@ -153,7 +151,7 @@ export function usePlannerPointerGesture({
       onPointerMove,
       onPointerUp,
       onPointerCancel,
-      ...(onClick ? { onClick } : {}),
+      ...(coarsePointer ? {} : { onClick: handleClick }),
     },
   };
 }

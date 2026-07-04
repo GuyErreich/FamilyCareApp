@@ -202,51 +202,48 @@ export function useGoogleCalendar() {
     },
   });
 
-  const syncShift = useCallback(
-    async (
-      shift: Shift,
-      member?: FamilyMember,
-      familyName?: string,
-      grandpaName?: string,
-    ): Promise<string> => {
-      if (!profile?.id) throw new Error(RECONNECT_CALENDAR_MESSAGE);
-      const body = buildEventBody(shift, member, familyName, grandpaName);
+  const syncShift = async (
+    shift: Shift,
+    member?: FamilyMember,
+    familyName?: string,
+    grandpaName?: string,
+  ): Promise<string> => {
+    if (!profile?.id) throw new Error(RECONNECT_CALENDAR_MESSAGE);
+    const body = buildEventBody(shift, member, familyName, grandpaName);
 
-      if (shift.calendar_event_id) {
-        const deleteResponse = await calendarFetchAuthed(profile.id, `${CALENDAR_API}/${shift.calendar_event_id}`, {
-          method: "DELETE",
-        });
-        if (
-          !deleteResponse.ok &&
-          deleteResponse.status !== 404 &&
-          deleteResponse.status !== 410
-        ) {
-          throw new Error(await deleteResponse.text());
-        }
-      }
-
-      const response = await calendarFetchAuthed(profile.id, CALENDAR_API, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
+    if (shift.calendar_event_id) {
+      const deleteResponse = await calendarFetchAuthed(profile.id, `${CALENDAR_API}/${shift.calendar_event_id}`, {
+        method: "DELETE",
       });
-      if (!response.ok) {
-        throw new Error(await response.text());
+      if (
+        !deleteResponse.ok &&
+        deleteResponse.status !== 404 &&
+        deleteResponse.status !== 410
+      ) {
+        throw new Error(await deleteResponse.text());
       }
-      const json = (await response.json()) as { id: string };
-      const { error } = await supabase
-        .from("shifts")
-        .update({ calendar_event_id: json.id })
-        .eq("id", shift.id);
-      if (error) throw error;
-      return json.id;
-    },
-    [profile?.id],
-  );
+    }
 
-  const deleteEvent = useCallback(async (eventId: string) => {
+    const response = await calendarFetchAuthed(profile.id, CALENDAR_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+    const json = (await response.json()) as { id: string };
+    const { error } = await supabase
+      .from("shifts")
+      .update({ calendar_event_id: json.id })
+      .eq("id", shift.id);
+    if (error) throw error;
+    return json.id;
+  };
+
+  const deleteEvent = async (eventId: string) => {
     if (!profile?.id) throw new Error(RECONNECT_CALENDAR_MESSAGE);
     const response = await calendarFetchAuthed(profile.id, `${CALENDAR_API}/${eventId}`, {
       method: "DELETE",
@@ -254,7 +251,7 @@ export function useGoogleCalendar() {
     if (!response.ok && response.status !== 404 && response.status !== 410) {
       throw new Error(await response.text());
     }
-  }, [profile?.id]);
+  };
 
   const hasStoredToken =
     Boolean(session?.provider_token) ||

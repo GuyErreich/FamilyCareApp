@@ -63,20 +63,17 @@ export function SettingsPage() {
     () => reminderOffsetsOrDefault(settingsQuery.data?.default_reminder_offset_minutes),
     [settingsQuery.data?.default_reminder_offset_minutes],
   );
-  const displayIds = optimisticIds ?? orderedIds;
+  const displayIds = useMemo(() => {
+    if (!optimisticIds) return orderedIds;
+    if (orderedIds.join("|") === optimisticIds.join("|")) return orderedIds;
+    return optimisticIds;
+  }, [optimisticIds, orderedIds]);
   const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
 
   const orderedMembers = useMemo(() => {
     const byId = new Map(members.map((m) => [m.id, m]));
     return displayIds.map((id) => byId.get(id)).filter(Boolean);
   }, [members, displayIds]);
-
-  useEffect(() => {
-    if (!optimisticIds) return;
-    if (orderedIds.join("|") === optimisticIds.join("|")) {
-      setOptimisticIds(null);
-    }
-  }, [optimisticIds, orderedIds]);
 
   useEffect(() => {
     if (!hasCalendarConnectIntent()) return;
