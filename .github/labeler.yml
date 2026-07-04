@@ -1,0 +1,76 @@
+# Labels applied based on changed files (any PR touching these paths)
+# and/or branch name prefixes.
+# Requires actions/labeler@v5 — see .github/workflows/pr-labeler.yml
+
+"ui":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/components/ui/common/**"
+
+"schedule":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/components/ui/schedule/**"
+
+"settings":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/components/ui/settings/**"
+
+"notifications":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "web/src/hooks/notifications/**"
+          - "web/src/components/ui/common/Notification*.tsx"
+          - "web/src/pages/NotificationsPage.tsx"
+
+"pages":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/pages/**"
+
+"infrastructure":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/lib/**"
+
+"hooks":
+  - changed-files:
+      - any-glob-to-any-file: "web/src/hooks/**"
+
+"supabase":
+  - changed-files:
+      - any-glob-to-any-file: "supabase/**"
+
+"ci/cd":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "scripts/ci/**"
+  - head-branch: ["^ci/.*", "^workflow/.*"]
+
+"dependencies":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "web/package.json"
+          - "web/package-lock.json"
+
+"build":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "web/vite.config.ts"
+          - "web/tsconfig*.json"
+          - "web/index.html"
+          - "web/eslint.config.js"
+          - "Taskfile.yml"
+
+"feature":
+  - head-branch: ["^feat/.*", "^feature/.*"]
+
+"bug":
+  - head-branch: ["^fix/.*", "^bugfix/.*", "^hotfix/.*"]
+
+"maintenance":
+  - head-branch: ["^chore/.*", "^refactor/.*"]
+
+"documentation":
+  - head-branch: ["^docs/.*"]
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - "README*"
