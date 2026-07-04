@@ -148,6 +148,7 @@ Add the same `VITE_*` vars in Cloudflare Pages → **Settings → Environment va
 | `db push` password error | Re-run `supabase link` with correct DB password |
 | Google `provider is not enabled` | Run `task supabase:auth:google` |
 | `config push` storage / `databasePoolMode` error | Known CLI bug — auth still applies; task now treats this as success if Google verifies |
+| `402` / `vector buckets` / `paid tier` on config push | Set `[storage.vector] enabled = false` in `supabase/config.toml` |
 | Google `redirect_uri_mismatch` | Add `https://<ref>.supabase.co/auth/v1/callback` in Google Cloud |
 | Auth redirect blocked | Add `http://localhost:5173/**` in Supabase URL configuration |
 | RLS / empty data | Sign in and complete onboarding (create/join family) |
