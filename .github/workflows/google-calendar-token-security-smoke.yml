@@ -1,0 +1,77 @@
+name: Google Calendar Token Security Smoke Tests
+
+"on":
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    name: Security Smoke Tests (refresh-google-calendar-token)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    permissions:
+      contents: read
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: ".node-version"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Resolve smoke test endpoint
+        env:
+          GOOGLE_CALENDAR_TOKEN_URL: ${{ secrets.GOOGLE_CALENDAR_TOKEN_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          token_url=""
+          if [ -n "${GOOGLE_CALENDAR_TOKEN_URL:-}" ]; then
+            token_url="${GOOGLE_CALENDAR_TOKEN_URL}"
+          elif [ -n "${VITE_SUPABASE_URL:-}" ]; then
+            token_url="${VITE_SUPABASE_URL%/}/functions/v1/refresh-google-calendar-token"
+          fi
+
+          echo "GOOGLE_CALENDAR_TOKEN_URL=$token_url" >> "$GITHUB_ENV"
+
+      - name: Validate required security test secrets
+        env:
+          GOOGLE_CALENDAR_TOKEN_URL: ${{ env.GOOGLE_CALENDAR_TOKEN_URL }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          missing=""
+          for key in GOOGLE_CALENDAR_TOKEN_URL SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!key}" ]; then
+              missing="$missing $key"
+            fi
+          done
+
+          if [ -n "$missing" ]; then
+            echo "Missing required secrets:$missing"
+            echo "Set the listed missing key(s) above as repository secrets before running this workflow."
+            echo "Required secret mappings:"
+            echo "- GOOGLE_CALENDAR_TOKEN_URL env: secrets.GOOGLE_CALENDAR_TOKEN_URL (fallback: secrets.VITE_SUPABASE_URL + /functions/v1/refresh-google-calendar-token)"
+            echo "- SUPABASE_URL: secrets.VITE_SUPABASE_URL"
+            echo "- SUPABASE_ANON_KEY: secrets.VITE_SUPABASE_ANON_KEY"
+            echo "- SUPABASE_SERVICE_ROLE_KEY: secrets.SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run refresh-google-calendar-token security smoke tests
+        env:
+          GOOGLE_CALENDAR_TOKEN_URL: ${{ env.GOOGLE_CALENDAR_TOKEN_URL }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npm run security:test:google-calendar-token

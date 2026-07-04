@@ -41,6 +41,18 @@ tasks:
       - task: web:test
       - task: web:build
 
+  web:security:google-calendar-token:
+    desc: Security smoke tests for refresh-google-calendar-token edge function
+    dir: "{{.WEB_DIR}}"
+    cmds:
+      - npm run security:test:google-calendar-token
+
+  web:security:on-shift-change:
+    desc: Security smoke tests for on-shift-change edge function
+    dir: "{{.WEB_DIR}}"
+    cmds:
+      - npm run security:test:on-shift-change
+
   supabase:start:
     desc: Start local Supabase stack
     cmds:
@@ -83,6 +95,11 @@ tasks:
     cmds:
       - bash scripts/supabase-edge-google-secrets.sh
 
+  supabase:deploy:
+    desc: Full hosted deploy (migrations, secrets, auth config, functions) — same as CI on dev push
+    cmds:
+      - bash scripts/ci/supabase-deploy.sh
+
   supabase:auth:google:
     desc: Sync Google OAuth from supabase/.env to linked hosted project (config push)
     cmds:
@@ -96,8 +113,9 @@ tasks:
   deploy:pages:
     desc: Deploy web/dist to Cloudflare Pages
     deps: [web:build]
+    dir: "{{.WEB_DIR}}"
     cmds:
-      - npx wrangler pages deploy web/dist
+      - npx wrangler pages deploy dist
 
   all:
     desc: Full web check (lint, test, build)

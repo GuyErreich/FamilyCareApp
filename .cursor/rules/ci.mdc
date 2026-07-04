@@ -6,5 +6,32 @@ alwaysApply: false
 
 # CI
 
+## Local pre-PR gate
+
 - Run `task web:check` (lint, test, build) before opening PRs.
-- Fail PRs on ESLint errors, test failures, or build failures.
+- Optional: run security smoke tests against hosted Supabase with `task web:security:google-calendar-token` and `task web:security:on-shift-change` (requires secrets in `web/.env.local`).
+
+## GitHub Actions workflows
+
+| Workflow | Trigger | Purpose |
+|----------|---------|---------|
+| `test.yml` | PR / push → `master`, `dev` | Lint, Vitest, build, npm audit, Semgrep |
+| `secret-scan.yml` | PR / push → `master`, `dev` | Gitleaks full-history scan |
+| `codeql.yml` | PR / push → `master`, `dev` + weekly cron | CodeQL SAST |
+| `supabase-migration-guard.yml` | PR changing `supabase/**/*.sql` | Require migration file when schema SQL changes |
+| `supabase-deploy.yml` | Called from `deploy.yml` | Migrations, secrets, auth config, Edge Functions |
+| `deploy.yml` | Push → `dev` only | Supabase deploy → smoke tests → Cloudflare Pages |
+| `cleanup-dev-deployments.yml` | Daily cron | Delete stale CF Pages preview deployments (>7 days) |
+
+## Pre-commit
+
+Install once: `pre-commit install` (requires [pre-commit](https://pre-commit.com/)). Runs Gitleaks and hygiene checks locally.
+
+## Required repo secrets
+
+See `.cursor/skills/project/platform/deploy-secrets/references/secrets-map.md` for full secret list (`SUPABASE_*`, `VAPID_*`, `GOOGLE_*`, `CLOUDFLARE_*`, `VITE_*`).
+
+## Branch model
+
+- **`master`**: quality gates only (no auto-deploy)
+- **`dev`**: quality gates + Supabase deploy + smoke tests + Cloudflare Pages

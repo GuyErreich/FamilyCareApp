@@ -44,9 +44,11 @@ Dry run first if you prefer:
 supabase db push --dry-run
 ```
 
-## 4. Connect GitHub (optional, recommended)
+## 4. Connect GitHub (optional)
 
-In the Supabase Dashboard for your project:
+**Recommended for `dev` branch:** CI deploys migrations, Edge Function secrets, and functions automatically on every push to `dev` (see README → CI/CD). Set GitHub secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VAPID_*`, and `GOOGLE_*`.
+
+**Alternative:** Supabase Dashboard GitHub Integration can still apply migrations on merge:
 
 1. **Project Settings** → **Integrations** → **GitHub**
 2. Install the Supabase GitHub app and select **GuyErreich/FamilyCareApp**

@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
+    "security:test:google-calendar-token": "node scripts/security/refresh-google-calendar-token-smoke.mjs",
+    "security:test:on-shift-change": "node scripts/security/on-shift-change-smoke.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -37,6 +39,7 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.62.0",
     "vite": "^8.1.0",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "wrangler": "^4.107.0"
   }
 }

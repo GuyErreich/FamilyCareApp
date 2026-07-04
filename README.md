@@ -6,7 +6,7 @@ Coordinate who accompanies Grandpa throughout the day. Minimize scheduling confl
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22+ (see `.node-version`)
 - [Supabase CLI](https://supabase.com/docs/guides/cli)
 - Optional: [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) for Cloudflare Pages deploy
 
@@ -149,6 +149,68 @@ Or connect the GitHub repo in Cloudflare Pages with build command `cd web && npm
 
 Add production and preview URLs to Supabase Auth redirect URLs and Google OAuth authorized origins.
 
+## CI/CD
+
+Quality gates run on every PR and push to **`master`** or **`dev`**. Auto-deploy to Cloudflare Pages runs only on push to **`dev`**.
+
+| Workflow | Trigger | Purpose |
+|----------|---------|---------|
+| Test and Lint | PR / push → `master`, `dev` | ESLint, Vitest, build, npm audit, Semgrep |
+| Secret Scan | PR / push → `master`, `dev` | Gitleaks |
+| CodeQL | PR / push → `master`, `dev` + weekly | Static analysis |
+| Supabase Migration Guard | PR changing `supabase/**/*.sql` | Require migration when schema SQL changes |
+| Deploy | Push → `dev` | Supabase (DB + secrets + functions) → smoke tests → Cloudflare Pages |
+| Cleanup Dev Deployments | Daily cron | Remove stale preview deployments (>7 days) |
+
+### Local checks
+
+```bash
+task web:check   # lint + test + build (run before PRs)
+pre-commit install   # optional: Gitleaks + hygiene hooks locally
+```
+
+### Security smoke tests (hosted Supabase)
+
+Requires `SUPABASE_SERVICE_ROLE_KEY` and `VITE_SUPABASE_*` in `web/.env.local` or env vars:
+
+```bash
+task web:security:google-calendar-token
+task web:security:on-shift-change
+```
+
+### GitHub secrets (Actions)
+
+| Secret | Purpose |
+|--------|---------|
+| `SUPABASE_ACCESS_TOKEN` | Supabase CLI auth (migrations, secrets, functions) |
+| `SUPABASE_DB_PASSWORD` | `db push` to hosted Postgres |
+| `SUPABASE_PROJECT_REF` | Project ref (optional if `VITE_SUPABASE_URL` set) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Edge Function Web Push secrets |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Auth + calendar Edge Function OAuth |
+| `VITE_SUPABASE_URL` | CI build + smoke tests |
+| `VITE_SUPABASE_ANON_KEY` | CI build + smoke tests |
+| `SUPABASE_SERVICE_ROLE_KEY` | Smoke tests only |
+| `CLOUDFLARE_API_TOKEN` | Pages deploy + cleanup |
+| `CLOUDFLARE_ACCOUNT_ID` | Pages deploy + cleanup |
+| `CLOUDFLARE_PAGES_PROJECT_NAME` | Pages deploy + cleanup |
+
+Set via `gh secret set` — full cheat sheet: `.cursor/skills/project/platform/deploy-secrets/references/secrets-map.md`.
+
+### First-time setup
+
+1. Create GitHub Environment **`dev`** (Settings → Environments)
+2. Set all repository secrets listed above (including Supabase deploy secrets)
+3. Create and push a **`dev`** branch from `master`:
+   ```bash
+   git checkout -b dev
+   git push -u origin dev
+   ```
+4. Push to `dev` to trigger: Supabase deploy → smoke tests → Cloudflare Pages
+
+**Branch model:** `master` = quality gates only · `dev` = full deploy pipeline
+
+Manual local Supabase deploy (same steps as CI, with env vars exported): `task supabase:deploy`
+
 ## Environment variables (web)
 
 Public vars only (`VITE_*` in `web/.env.local`):
@@ -185,9 +247,12 @@ task web:build     # production build → web/dist
 task web:test      # Vitest
 task web:lint      # ESLint
 task web:check     # lint + test + build
+task web:security:google-calendar-token   # hosted edge function smoke
+task web:security:on-shift-change         # hosted edge function smoke
 task supabase:start
 task supabase:linked     # verify hosted link
 task supabase:push       # migrations → hosted DB
+task supabase:deploy     # full hosted deploy (same as CI on dev push)
 task supabase:auth:google   # sync Google OAuth to hosted project
 task supabase:auth:google:local  # apply Google OAuth to local stack
 task supabase:functions:deploy

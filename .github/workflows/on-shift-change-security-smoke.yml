@@ -1,0 +1,74 @@
+name: On Shift Change Security Smoke Tests
+
+"on":
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    name: Security Smoke Tests (on-shift-change)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    permissions:
+      contents: read
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: ".node-version"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Resolve smoke test endpoint
+        env:
+          ON_SHIFT_CHANGE_URL: ${{ secrets.ON_SHIFT_CHANGE_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: |
+          shift_url=""
+          if [ -n "${ON_SHIFT_CHANGE_URL:-}" ]; then
+            shift_url="${ON_SHIFT_CHANGE_URL}"
+          elif [ -n "${VITE_SUPABASE_URL:-}" ]; then
+            shift_url="${VITE_SUPABASE_URL%/}/functions/v1/on-shift-change"
+          fi
+
+          echo "ON_SHIFT_CHANGE_URL=$shift_url" >> "$GITHUB_ENV"
+
+      - name: Validate required security test secrets
+        env:
+          ON_SHIFT_CHANGE_URL: ${{ env.ON_SHIFT_CHANGE_URL }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          for key in ON_SHIFT_CHANGE_URL SUPABASE_URL SUPABASE_ANON_KEY; do
+            if [ -z "${!key}" ]; then
+              missing="$missing $key"
+            fi
+          done
+
+          if [ -n "$missing" ]; then
+            echo "Missing required secrets:$missing"
+            echo "Set the listed missing key(s) above as repository secrets before running this workflow."
+            echo "Required secret mappings:"
+            echo "- ON_SHIFT_CHANGE_URL env: secrets.ON_SHIFT_CHANGE_URL (fallback: secrets.VITE_SUPABASE_URL + /functions/v1/on-shift-change)"
+            echo "- SUPABASE_URL: secrets.VITE_SUPABASE_URL"
+            echo "- SUPABASE_ANON_KEY: secrets.VITE_SUPABASE_ANON_KEY"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run on-shift-change security smoke tests
+        env:
+          ON_SHIFT_CHANGE_URL: ${{ env.ON_SHIFT_CHANGE_URL }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run security:test:on-shift-change
