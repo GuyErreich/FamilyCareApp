@@ -15,13 +15,11 @@ jobs:
 
   google-calendar-token-smoke-test:
     needs: [supabase-deploy]
-    environment: dev
     uses: ./.github/workflows/google-calendar-token-security-smoke.yml
     secrets: inherit
 
   on-shift-change-smoke-test:
     needs: [supabase-deploy]
-    environment: dev
     uses: ./.github/workflows/on-shift-change-security-smoke.yml
     secrets: inherit
 
