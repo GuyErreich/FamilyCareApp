@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";

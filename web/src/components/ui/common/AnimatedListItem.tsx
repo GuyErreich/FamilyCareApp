@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { motion, useReducedMotion, type Transition, type Variants } from "framer-motion";
 import { useState, type ReactNode } from "react";
 import {

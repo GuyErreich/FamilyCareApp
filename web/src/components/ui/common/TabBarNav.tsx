@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, Home, Settings, Users } from "lucide-react";

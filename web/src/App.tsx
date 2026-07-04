@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/ui/common/AppShell";
 import { LoadingState } from "./components/ui/common/AsyncStates";

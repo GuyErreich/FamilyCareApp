@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { GOOGLE_CALENDAR_SCOPE } from "../../lib/constants";

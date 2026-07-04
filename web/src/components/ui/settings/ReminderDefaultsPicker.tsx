@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { Bell } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useUpdateFamilySettings } from "../../../hooks/family/useFamilyData";

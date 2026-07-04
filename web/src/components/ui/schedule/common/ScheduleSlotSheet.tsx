@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useEffect, useState } from "react";
 import { Button, SheetCloseButton } from "../../common/Button";
 import { BottomSheet } from "../../common/BottomSheet";

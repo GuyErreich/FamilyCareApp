@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { NAV_DIRECTION_CLEAR_MS } from "./motion";
 
 export type SheetNavDirection = "up" | "down";

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Bell, ChevronRight, CalendarOff } from "lucide-react";

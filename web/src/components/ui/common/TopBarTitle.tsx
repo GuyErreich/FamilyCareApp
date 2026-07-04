@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ENTER_TRANSITION, EXIT_TRANSITION, REDUCED_ENTER_TRANSITION, REDUCED_EXIT_TRANSITION } from "../../../lib/motion";
 

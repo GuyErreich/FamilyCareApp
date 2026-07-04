@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import type { HTMLAttributes, ReactNode } from "react";
 
 type StackGap = "md" | "lg";

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import { useShellOverlayHost } from "../../../context/shellOverlayContext";

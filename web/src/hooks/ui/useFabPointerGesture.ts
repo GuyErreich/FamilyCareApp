@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { playLongPressSound } from "../../lib/sound/interactionSounds";
 

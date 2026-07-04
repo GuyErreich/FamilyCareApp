@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { SCHEDULE } from "./constants";
 import type { Shift, Unavailability } from "./database.types";
 import { parseDateKey, snapToGrid, toDateKey } from "./dates";

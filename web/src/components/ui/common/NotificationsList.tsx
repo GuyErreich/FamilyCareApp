@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Bell, ChevronRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";

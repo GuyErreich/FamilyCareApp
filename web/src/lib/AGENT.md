@@ -1,3 +1,9 @@
+<!--
+  ~ Copyright (c) 2026 Guy Erreich
+  ~
+  ~ SPDX-License-Identifier: MIT
+-->
+
 # Lib Folder Agent Notes
 
 Firebase-free: Supabase client, database types, date helpers, constants.

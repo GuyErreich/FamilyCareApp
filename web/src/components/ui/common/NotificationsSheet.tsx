@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useNavigate } from "react-router-dom";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";

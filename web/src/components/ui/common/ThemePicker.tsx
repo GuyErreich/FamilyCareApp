@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { Palette } from "lucide-react";
 import { useThemePalette } from "../../../hooks/useThemePalette";
 import type { PaletteId } from "../../../lib/themePalettes";

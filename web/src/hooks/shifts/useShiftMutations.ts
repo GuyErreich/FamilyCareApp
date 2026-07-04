@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { computeEndTime } from "../../lib/dates";
 import type { FamilySettings, Profile, Shift } from "../../lib/database.types";

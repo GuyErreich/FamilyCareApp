@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useReducedMotion } from "framer-motion";
 import { useCallback, useMemo } from "react";
 import type { MouseEvent, MouseEventHandler } from "react";

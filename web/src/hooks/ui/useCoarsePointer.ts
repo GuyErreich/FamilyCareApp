@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useEffect, useState } from "react";
 
 /** True when the primary input is touch / coarse (phones, tablets). */

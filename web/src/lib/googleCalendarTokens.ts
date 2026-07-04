@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 const CONNECT_INTENT_KEY = "family-care:calendar-connect-intent";
 const ACCESS_TOKEN_PREFIX = "family-care:google-calendar-access-token:";
 

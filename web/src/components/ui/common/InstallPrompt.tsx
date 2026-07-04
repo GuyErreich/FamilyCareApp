@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 import { Card } from "./Card";

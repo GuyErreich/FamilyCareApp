@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { ErrorState, LoadingState } from "../components/ui/common/AsyncStates";

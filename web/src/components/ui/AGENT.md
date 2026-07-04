@@ -1,3 +1,9 @@
+<!--
+  ~ Copyright (c) 2026 Guy Erreich
+  ~
+  ~ SPDX-License-Identifier: MIT
+-->
+
 # UI Folder Agent Notes
 
 Search `src/components/ui/` before creating UI elsewhere.

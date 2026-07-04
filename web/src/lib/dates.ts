@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { ROUTES, SCHEDULE } from "./constants";
 
 export const pad2 = (n: number): string => n.toString().padStart(2, "0");

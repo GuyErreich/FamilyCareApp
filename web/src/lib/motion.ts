@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import type { Transition, Variants } from "framer-motion";
 import { isShiftFormPath, sheetNavMode } from "./navTransition";
 

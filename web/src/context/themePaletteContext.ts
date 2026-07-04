@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { createContext } from "react";
 import type { PaletteId, ThemePalette } from "../lib/themePalettes";
 import { getPaletteGroups, THEME_PALETTES } from "../lib/themePalettes";

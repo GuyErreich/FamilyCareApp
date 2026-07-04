@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { useNavigate } from "react-router-dom";
 import { beginSheetNav } from "../../lib/navTransition";
 import { playMenuCloseSound, playMenuOpenSound } from "../../lib/sound/interactionSounds";

@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { startOfDay } from "./dates";
 
 const VIEW_KEY = "familycare-calendar-view";

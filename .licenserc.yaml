@@ -1,0 +1,13 @@
+header:
+  license:
+    spdx-id: MIT
+    copyright-owner: Guy Erreich
+    content: |
+      Copyright (c) 2026 Guy Erreich
+
+      SPDX-License-Identifier: MIT
+  paths:
+    - web/src
+  paths-ignore:
+    - web/src/vite-env.d.ts
+    - web/src/assets

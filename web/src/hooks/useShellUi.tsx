@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 interface ShellUiContextValue {

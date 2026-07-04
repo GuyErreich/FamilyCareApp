@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 let sharedContext: AudioContext | null = null;
 let sharedMaster: GainNode | null = null;
 

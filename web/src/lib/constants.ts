@@ -1,3 +1,9 @@
+/*
+ * Copyright (c) 2026 Guy Erreich
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 export const APP_NAME = "Family Care Scheduler";
 
 export const DEFAULT_REMINDER_OFFSETS_MINUTES = [24 * 60, 60, 15];

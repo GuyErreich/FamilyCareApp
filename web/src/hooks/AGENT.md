@@ -1,3 +1,9 @@
+<!--
+  ~ Copyright (c) 2026 Guy Erreich
+  ~
+  ~ SPDX-License-Identifier: MIT
+-->
+
 # Hooks Folder Agent Notes
 
 Reusable hooks by domain: `auth/`, `family/`, `shifts/`, `notifications/`.
