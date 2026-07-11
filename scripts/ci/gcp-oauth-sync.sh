@@ -64,13 +64,13 @@ const mergeUnique = (existing, required) =>
   [...new Set([...(existing ?? []), ...required].filter(Boolean))];
 
 const authHeaders = {
-  Authorization: \`Bearer \${accessToken}\`,
+  Authorization: `Bearer ${accessToken}`,
   "Content-Type": "application/json",
 };
 
 async function tryOAuthClientApi() {
-  const name = \`projects/\${projectId}/locations/global/oauthClients/\${clientId}\`;
-  const url = \`https://oauthclient.googleapis.com/v1/\${name}\`;
+  const name = `projects/${projectId}/locations/global/oauthClients/${clientId}`;
+  const url = `https://oauthclient.googleapis.com/v1/${name}`;
 
   let current = {};
   const getRes = await fetch(url, { headers: authHeaders });
@@ -78,7 +78,7 @@ async function tryOAuthClientApi() {
     current = await getRes.json();
   } else if (getRes.status !== 404) {
     const text = await getRes.text();
-    console.warn(\`oauthclient.googleapis.com GET failed (\${getRes.status}): \${text}\`);
+    console.warn(`oauthclient.googleapis.com GET failed (${getRes.status}): ${text}`);
   }
 
   const patchBody = {
@@ -100,18 +100,18 @@ async function tryOAuthClientApi() {
   }
 
   const patchText = await patchRes.text();
-  console.warn(\`oauthclient.googleapis.com PATCH failed (\${patchRes.status}): \${patchText}\`);
+  console.warn(`oauthclient.googleapis.com PATCH failed (${patchRes.status}): ${patchText}`);
   return false;
 }
 
 async function tryOAuth2V2Api() {
-  const url = \`https://oauth2.googleapis.com/v2/clients/\${encodeURIComponent(clientId)}\`;
+  const url = `https://oauth2.googleapis.com/v2/clients/${encodeURIComponent(clientId)}`;
   const getRes = await fetch(url, { headers: authHeaders });
   let current = {};
   if (getRes.ok) {
     current = await getRes.json();
   } else if (getRes.status !== 404) {
-    console.warn(\`oauth2 v2 GET failed (\${getRes.status}): \${await getRes.text()}\`);
+    console.warn(`oauth2 v2 GET failed (${getRes.status}): ${await getRes.text()}`);
   }
 
   const patchBody = {
@@ -132,7 +132,7 @@ async function tryOAuth2V2Api() {
     return true;
   }
 
-  console.warn(\`oauth2 v2 PATCH failed (\${patchRes.status}): \${await patchRes.text()}\`);
+  console.warn(`oauth2 v2 PATCH failed (${patchRes.status}): ${await patchRes.text()}`);
   return false;
 }
 
